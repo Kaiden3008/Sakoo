@@ -1,0 +1,10 @@
+Payload/
+*.ipa
+*.p12
+*.mobileprovision
+*.p8
+*.key
+.env*
+*.sqlite*
+*.json
+.DS_Store
