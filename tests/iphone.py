@@ -1,0 +1,90 @@
+"""Serve ios/Web at localhost:4971. This exercises the WK message contract with a synthetic key."""
+from playwright.sync_api import sync_playwright
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path='/usr/bin/chromium')
+ p=b.new_page(viewport=dict(width=375,height=812),has_touch=True,is_mobile=True)
+ p.set_default_timeout(6500)
+ errors=[]
+ p.on("pageerror",lambda e:errors.append(str(e)))
+ p.add_init_script("""
+ window.calls=[];
+ window.webkit={messageHandlers:{sakoo:{postMessage:async o=>{
+   calls.push(o.action==='tab'?o.tab:o.action)
+   if(o.action==='read') return sessionStorage.cancel?'':btoa('X'.repeat(32))
+   return true
+ }}}}
+ document.addEventListener('DOMContentLoaded',()=>{
+  document.documentElement.style.setProperty('--window-top','50px')
+  document.documentElement.style.setProperty('--window-bottom','34px')
+ })
+ """)
+ p.goto('http://localhost:4971/index.html')
+ def click(t):p.get_by_role('button',name=t,exact=True).last.tap()
+ def go(i):
+  p.evaluate('i=>window.sakTab(i)',i)
+  p.wait_for_function('i=>location.hash==="#"+i',arg=i)
+  p.wait_for_timeout(125)
+  assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),i
+ def done():p.locator('.appManage,.appGate').wait_for(state='detached')
+ def submit(*values):
+  d=p.locator('.appManage:visible,.appGate:visible')
+  for i,v in enumerate(values):d.locator('input').nth(i).fill(v)
+  d.locator('.primary').tap()
+ click('Lewati tur')
+ click('Mulai catat uang')
+ click('Langsung mulai dengan Rp0')
+ p.locator('.balance').wait_for()
+ click('Uang masuk')
+ p.locator('dialog input[name=a]').fill('5000000')
+ p.locator('dialog .primary').tap()
+ p.locator('dialog form').wait_for(state='detached')
+ p.reload()
+ p.locator('.balance').wait_for()
+ assert '5.000.000' in p.locator('.balance').inner_text()
+ click('Sakoo, buka Lainnya')
+ assert p.evaluate("calls.includes('more')")
+ p.evaluate('window.sakTab(2)')
+ p.locator('dialog input[name=a]').wait_for()
+ p.keyboard.press('Escape')
+ for width,height in [(320,568),(390,844),(375,812)]:
+  p.set_viewport_size(dict(width=width,height=height))
+  for i in [0,1,3,10,11,12,13,15,16]:
+   go(i)
+   if i in (0,3) and width==375:
+    p.screenshot(path=f'/tmp/iphone-{i}.png')
+   assert p.evaluate("document.querySelector('.menuBrand').getBoundingClientRect().top>=50")
+  print('layout OK',width,flush=True)
+ go(13)
+ click('Pakai Face ID saja')
+ click('Buat Face ID')
+ click('Verifikasi Face ID')
+ p.locator('[name=saved]').check()
+ submit()
+ done()
+ p.reload()
+ p.locator('.appGate').wait_for()
+ p.evaluate("window.sakAuthenticate()")
+ done()
+ p.locator('main').wait_for()
+ assert p.evaluate("calls.filter(c=>c==='read').length===1")
+ p.evaluate("sessionStorage.cancel='yes'")
+ p.reload()
+ p.locator('.appGate').wait_for()
+ p.evaluate("window.sakAuthenticate()")
+ p.locator('.appGate [role=alert]').wait_for()
+ assert not p.locator('main:visible').count()
+ p.evaluate('delete sessionStorage.cancel')
+ click('Buka dengan Face ID')
+ done()
+ click('Tambahkan PIN')
+ submit('853209','853209')
+ done()
+ p.reload()
+ p.locator('.appGate').wait_for()
+ p.evaluate('window.sakAuthenticate()')
+ done()
+ p.locator('main').wait_for()
+ go(0)
+ assert '5.000.000' in p.locator('.balance').inner_text()
+ assert not errors,errors
+ print("Automatic biometric entry, cancellation, retry, PIN + biometrics and balance OK")

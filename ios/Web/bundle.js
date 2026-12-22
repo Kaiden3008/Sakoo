@@ -27653,19 +27653,43 @@ ${c5.join(`
   // app/assets/native.js
   async function nativeRequest(action, data = {}) {
     const reply = await window.webkit.messageHandlers.sakoo.postMessage({ action, ...data });
-    if (!reply) throw Error("Verifikasi atau berbagi dibatalkan.");
+    if (!reply) throw Error(action === "share" ? "Berbagi dibatalkan." : "Face ID belum berhasil. Coba lagi atau gunakan pemulihan.");
     return reply;
   }
-  var lastTab;
-  new MutationObserver(() => {
+  // SwiftUI owns the dock. Keep the HTML navigation available to guided tours.
+  let lastTab = -1;
+  function syncDock() {
+    for(const value of document.querySelectorAll(".flow strong,.historyTotals strong")){
+      value.classList.toggle("longValue",value.textContent.trim().length>12);
+    }
     const nav = document.querySelector("nav");
-    const tab = nav && !document.querySelector("dialog[open],.liveLayer,.walkLayer,.walkCard,html[data-sak-locked],nav button:disabled") ? Array.from(nav.querySelectorAll("button")).findIndex((b5) => b5.hasAttribute("aria-current")) : -1;
+    const blocked = document.querySelector("dialog[open],.liveLayer,.walkLayer,.walkCard,html[data-sak-locked],nav button:disabled");
+    const tab = nav && !blocked ? Array.from(nav.querySelectorAll("button")).findIndex(b => b.hasAttribute("aria-current")) : -1;
     if (tab === lastTab) return;
     lastTab = tab;
     document.documentElement.classList.toggle("nativeBar", tab >= 0);
     nativeRequest("tab", { tab });
-  }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["open", "disabled", "aria-current"] });
-  window.sakTab = (i) => document.querySelectorAll("nav button")[i]?.click();
+  }
+  new MutationObserver(syncDock).observe(document.body, {subtree:true,characterData:true,childList:true,attributes:true,attributeFilter:["open","disabled","aria-current"]});
+  window.sakTab = i => {
+    if (lastTab < 0 || document.querySelector("dialog[open]")) return;
+    if (i === 15 || i === 16) ot4(Qu3[i]);
+    else document.querySelectorAll("nav button")[i]?.click();
+  };
+  function showMore() {
+    if (lastTab >= 0) nativeRequest("more").catch(() => window.sakTab(4));
+  }
+  let startY;
+  function brandButton({hidden}) {
+    return m6.jsxs("button", {
+      className:"brand menuBrand", disabled:hidden, "aria-label":"Sakoo, buka Lainnya",
+      "aria-haspopup":"dialog", onClick:showMore,
+      onPointerDown:e=>{ startY=e.clientY; e.currentTarget.setPointerCapture(e.pointerId); },
+      onPointerUp:e=>{ if (e.clientY-startY>24) { showMore(); } },
+      children:[m6.jsx("img",{alt:"",src:"sakoo-b-192.png",width:32}),"Sakoo",
+        m6.jsx("svg",{viewBox:"0 0 16 16","aria-hidden":true,children:m6.jsx("path",{d:"M3 6l5 5 5-5",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round"})})]
+    });
+  }
   (function() {
     const i = document.createElement("link").relList;
     if (i && i.supports && i.supports("modulepreload")) return;
@@ -41943,7 +41967,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       return m6.jsxs("button", { "data-walk": _, "aria-current": bn === _ ? "page" : void 0, disabled: a15.hidden, onClick: () => {
         Z5 === 2 ? R6("Catat") : ((Z5 === 1 || Z5 === 0) && me3(Se4.at(-1)?.date || fe4, fe4), ot4(_));
       }, children: [m6.jsx(re2, {}), sakLabel2(_)] }, _);
-    })] }), m6.jsxs("main", { children: [m6.jsxs("header", { className: "top", children: [m6.jsx(cd2, {}), a15.demo ? m6.jsxs("details", { className: "demo", children: [m6.jsx("summary", { children: "Contoh \xB7 21 Des" }), m6.jsxs("div", { className: "actions", children: [m6.jsx("button", { onClick: () => ue4(async () => {
+    })] }), m6.jsxs("main", { children: [m6.jsxs("header", { className: "top", children: [m6.jsx(brandButton, {hidden:a15.hidden}), a15.demo ? m6.jsxs("details", { className: "demo", children: [m6.jsx("summary", { children: "Contoh \xB7 21 Des" }), m6.jsxs("div", { className: "actions", children: [m6.jsx("button", { onClick: () => ue4(async () => {
       i(await Yy2()), ot4("Ringkasan");
     }), children: "Ke jurnal pribadi" }), m6.jsx("button", { onClick: () => {
       confirm("Ulangi hanya jurnal contoh?") && (i(id2()), ot4("Ringkasan"));
@@ -42812,6 +42836,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       Yy2().then(i).catch(() => s(true));
     }, []), xe5.useEffect(() => {
       document.documentElement.dataset.theme = a15?.theme || "Sistem";
+      nativeRequest("theme",{mode:document.documentElement.dataset.theme});
     }, [a15?.theme]), c5 ? m6.jsxs("main", { children: [m6.jsx("p", { role: "alert", children: "Jurnal tidak bisa dibuka. Data tidak dihapus. Periksa ruang penyimpanan dan izin browser." }), m6.jsx("button", { onClick: () => location.reload(), children: "Coba lagi" })] }) : a15 === void 0 ? m6.jsx("main", { children: "Membuka jurnal\u2026" }) : a15 ? m6.jsx(Y33, { b: a15, save: i }, String(a15.demo)) : m6.jsx(H33, { save: i });
   }
   var sakLock2 = (() => {
@@ -43158,6 +43183,22 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       }
       return modal;
     }
+    // The native app requests one attempt on launch or after a real background
+    // transition. Cancellation, manual locks and Face ID's inactive phase do not loop.
+    let pendingBiometry = false;
+    function tryBiometry() {
+      if (!pendingBiometry || !gate || document.hidden || awayAt !== null) return;
+      pendingBiometry = false;
+      if (!config?.passkey || !gate.querySelector("img")) return;
+      const input = gate.querySelector("input");
+      if (input?.value) return;
+      gate.querySelector(only(config) ? ".primary" : ".useDevice")?.click();
+    }
+    window.sakAuthenticate = () => {
+      pendingBiometry = true;
+      if (gate) tryBiometry();
+      else if (!mount && awayAt === null) pendingBiometry = false;
+    };
     function lock() {
       if (!config) return;
       sessionKey = null;
@@ -43194,6 +43235,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       if (only(record)) {
         openPanel(modal, "Buka dengan Face ID", async () => finish(await verifyDevice(record)));
         link(modal, "Face ID bermasalah?", () => forgot(record));
+        tryBiometry();
         return;
       }
       openPanel(
@@ -43203,11 +43245,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         record.passkey ? async () => finish(await verifyDevice(record)) : null
       );
       link(modal, "Lupa PIN?", () => forgot(record));
-      if (record.passkey && !document.hidden) setTimeout(() => {
-        if (modal.isConnected && !document.hidden) modal.querySelector(".useDevice")?.click();
-      }, 400);
+      tryBiometry();
     }
     function unlock() {
+      pendingBiometry = false;
       dismiss(gate);
       gate = null;
       delete document.documentElement.dataset.sakLocked;
@@ -43374,7 +43415,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         if (config && !gate && (elapsed < 0 || elapsed >= config.delay * 6e4)) lock();
       }
       await refresh();
-      if (!document.hidden) delete document.documentElement.dataset.covered;
+      if (!document.hidden) {
+        delete document.documentElement.dataset.covered;
+        if (gate) tryBiometry();
+        else if (!mount) pendingBiometry = false;
+      }
     }
     async function start(render) {
       mount = render;

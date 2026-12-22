@@ -6,52 +6,195 @@ import Security
 @main
 struct SakooApp: App {
     @StateObject private var model = Journal()
-    @Environment(\.scenePhase) var phase
+    @Environment(\.scenePhase) private var phase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some Scene {
         WindowGroup {
             ZStack(alignment: .bottom) {
-                Browser(journal: model)
+                Browser(journal: model).ignoresSafeArea(.container)
                 if model.index >= 0 {
-                    NavigationDock(model: model).padding(.horizontal, 10).padding(.bottom, 5)
+                    NavigationDock(model: model)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 4)
+                        .transition(.opacity)
                 }
-                if phase != .active {
-                    Color.black.ignoresSafeArea()
-                    Text("Sakoo").font(.title.bold()).foregroundStyle(.yellow).frame(maxWidth:.infinity,maxHeight:.infinity)
+                if model.launching || phase != .active {
+                    Cover().transition(.opacity).zIndex(3)
                 }
+            }
+            .background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
+            .preferredColorScheme(model.theme)
+            .sheet(isPresented: $model.menu) {
+                MoreSheet(model: model)
+                    .presentationDetents([.height(448), .large])
+                    .presentationDragIndicator(.visible)
+            }
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.23), value: model.launching)
+            .onChange(of: phase) { value in
+                if value == .background {
+                    model.menu = false
+                    model.needsAuthentication = true
+                }
+                if value == .active { model.authenticateIfReady() }
             }
         }
     }
 }
+
+private struct Cover: View {
+    var body: some View {
+        ZStack {
+            Color(red: 0.067, green: 0.066, blue: 0.076).ignoresSafeArea()
+            VStack(spacing: 14) {
+                if let mark = UIImage(contentsOfFile: Bundle.main.bundleURL.appendingPathComponent("Icon180.png").path) {
+                    Image(uiImage: mark).resizable().frame(width: 88,height: 88)
+                        .clipShape(RoundedRectangle(cornerRadius: 21,style: .continuous))
+                        .accessibilityHidden(true)
+                }
+                Text("Sakoo").font(.system(size: 34, weight: .bold, design: .rounded)).foregroundStyle(.white)
+            }
+        }.frame(maxWidth: .infinity,maxHeight: .infinity)
+    }
+}
+
+private extension View {
+    @ViewBuilder func sakooGlass<S: Shape>(_ shape: S, opaque: Bool, interactive: Bool = false) -> some View {
+        if opaque {
+            background(Color(uiColor: .secondarySystemGroupedBackground), in: shape)
+        } else if #available(iOS 26.0, *) {
+            glassEffect(interactive ? .regular.interactive() : .regular, in: shape)
+        } else {
+            background(.regularMaterial, in: shape)
+                .overlay(shape.stroke(.white.opacity(0.22), lineWidth: 0.8).allowsHitTesting(false))
+        }
+    }
+}
+
 struct NavigationDock: View {
     @ObservedObject var model: Journal
-    let icons = ["chart.bar.fill","book.closed","plus.circle.fill","calendar","ellipsis.circle"]
-    let labels = ["Ringkasan","Riwayat","Catat","Rencana","Lainnya"]
-    let gold = Color(red: 0.92, green: 0.78, blue: 0.52)
-    var controls: some View {
-        HStack(spacing: 0) {
-            ForEach(0..<5,id: \.self) { i in
-                Button {
-                    UISelectionFeedbackGenerator().selectionChanged()
-                    model.view.evaluateJavaScript("window.sakTab(\(i))",completionHandler:nil)
-                } label: {
-                    VStack(spacing: 3) {
-                        Image(systemName: icons[i]).font(.system(size:i == 2 ? 25 : 19)).frame(height:26)
-                        Text(labels[i]).font(.caption2).lineLimit(1).minimumScaleFactor(0.7)
-                    }
-                    .frame(maxWidth:.infinity,minHeight:52)
-                    .foregroundColor(model.index == i || i == 2 ? gold : .white)
-                    .background(model.index == i ? gold.opacity(0.16) : Color.clear, in: Capsule())
-                    .contentShape(Rectangle())
-                }.buttonStyle(.plain)
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var opaque
+    @GestureState private var finger: CGFloat?
+    private let destinations = [0,1,3]
+    private let icons = ["chart.bar.fill","book.closed.fill","calendar"]
+    private let labels = ["Ringkasan","Riwayat","Rencana"]
+    private var tint: Color { scheme == .dark ? Color(red:0.96,green:0.81,blue:0.55) : Color(red:0.47,green:0.31,blue:0.09) }
+
+    private func slot(_ x: CGFloat, _ w: CGFloat) -> Int {
+        min(2,max(0,Int(x/w)))
+    }
+    private func select(_ i: Int) {
+        model.navigate(destinations[i])
+    }
+    private func scrub(width: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 0, coordinateSpace: .local)
+            .updating($finger) { drag, position, _ in
+                position = drag.location.x
             }
-        }.padding(5).environment(\.colorScheme,.dark)
+            .onEnded { drag in
+                if abs(drag.translation.height) < 55 { select(slot(drag.location.x,width)) }
+            }
+    }
+    private func track(_ w: CGFloat) -> some View {
+        let current = destinations.firstIndex(of:model.index)
+        let active = finger.map { slot($0,w) } ?? current
+        let x = finger.map { min(2*w,max(0,$0-w/2)) } ?? CGFloat(current ?? 0)*w
+        return ZStack(alignment:.leading) {
+            if active != nil {
+                Capsule()
+                    .fill(tint.opacity(finger == nil ? 0.14 : 0.23))
+                    .overlay(Capsule().stroke(.white.opacity(finger == nil ? 0.24 : 0.6),lineWidth: 0.8))
+                    .frame(width:w,height:50)
+                    .scaleEffect(finger != nil && !reduceMotion ? 1.075 : 1)
+                    .offset(x:x)
+                    .animation(reduceMotion ? nil : .interactiveSpring(response: finger == nil ? 0.32 : 0.13, dampingFraction: 0.82),value:x)
+            }
+            HStack(spacing:0) {
+                ForEach(0..<3,id:\.self) { i in
+                    VStack(spacing: 2) {
+                        Image(systemName: icons[i]).font(.system(size:19,weight:.medium)).frame(height:23)
+                        Text(labels[i]).font(.caption2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.78)
+                    }
+                    .frame(width:w,height:50)
+                    .foregroundStyle(active == i ? tint : Color.primary)
+                    .accessibilityElement(children:.ignore)
+                    .accessibilityLabel(labels[i])
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAddTraits(current == i ? .isSelected : [])
+                    .accessibilityAction { select(i) }
+                }
+            }
+        }
+        .contentShape(Rectangle())
+        .gesture(scrub(width:w))
+        .onChange(of: active) { _ in
+            if finger != nil { UISelectionFeedbackGenerator().selectionChanged() }
+        }
     }
     var body: some View {
-        if #available(iOS 26.0, *) {
-            controls.glassEffect(.regular.tint(.black.opacity(0.68)), in: Capsule())
-        } else {
-            controls.background(.ultraThinMaterial,in:Capsule()).background(Color.black.opacity(0.84),in:Capsule())
+        HStack(spacing:12) {
+            GeometryReader { proxy in track(proxy.size.width/3) }
+                .frame(height:50).padding(5)
+                .sakooGlass(Capsule(),opaque:opaque,interactive:true)
+            Button { model.navigate(2) } label: {
+                Image(systemName:"plus").font(.system(size:25,weight:.medium))
+                    .foregroundStyle(tint).frame(width:58,height:58).contentShape(Circle())
+            }
+            .buttonStyle(.plain).sakooGlass(Circle(),opaque:opaque,interactive:true)
+            .accessibilityLabel("Catat transaksi")
         }
+        .frame(maxWidth:490)
+        .shadow(color:.black.opacity(0.09),radius:12,y:5)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+    }
+}
+
+private struct MoreSheet: View {
+    @ObservedObject var model: Journal
+    @Environment(\.accessibilityReduceTransparency) private var opaque
+    @Environment(\.scenePhase) private var phase
+    let routes = [10,11,12,13,15,16]
+    let symbols = ["wallet.bifold","chart.pie","arrow.left.arrow.right","gearshape","externaldrive","questionmark.circle"]
+    let titles = ["Dompet","Laporan","Utang & piutang","Pengaturan","Data & cadangan","Cara pakai Sakoo"]
+    var panel: some View {
+        VStack(spacing:8) {
+            HStack {
+                Text("Sakoo").font(.title.bold())
+                Spacer()
+                Button { model.menu = false } label: {
+                    Image(systemName:"xmark").font(.headline).frame(width:44,height:44)
+                }.sakooGlass(Circle(),opaque:opaque,interactive:true).accessibilityLabel("Tutup")
+            }.padding(.horizontal,20).padding(.top,24)
+            ScrollView {
+                VStack(spacing:0) {
+                    ForEach(routes.indices,id: \.self) { i in
+                        Button {
+                            model.menu = false
+                            model.navigate(routes[i])
+                        } label: {
+                            HStack(spacing:14) {
+                                Image(systemName:symbols[i]).frame(width:26).foregroundStyle(Color(uiColor:.systemOrange))
+                                Text(titles[i]).font(.body.weight(.medium))
+                                Spacer()
+                                Image(systemName:"chevron.right").font(.footnote.bold()).foregroundStyle(.secondary)
+                            }.frame(minHeight:53).contentShape(Rectangle())
+                        }.buttonStyle(.plain)
+                        if i < routes.count-1 { Divider().padding(.leading,40) }
+                    }
+                }.padding(.horizontal,16).padding(.vertical,4)
+                    .background(Color.primary.opacity(0.045),in:RoundedRectangle(cornerRadius:24))
+                    .padding(.horizontal,16)
+            }
+        }.opacity(phase == .active ? 1 : 0)
+    }
+    @ViewBuilder var body: some View {
+        if #available(iOS 26.0, *) {
+            panel.sakooGlass(RoundedRectangle(cornerRadius:34),opaque:opaque).presentationBackground(.clear)
+        } else if #available(iOS 16.4, *) {
+            panel.presentationBackground(.regularMaterial)
+        } else { panel }
     }
 }
 struct Browser: UIViewRepresentable {
@@ -62,11 +205,40 @@ struct Browser: UIViewRepresentable {
 
 @MainActor final class Journal: NSObject, ObservableObject, WKScriptMessageHandlerWithReply, WKNavigationDelegate, WKUIDelegate {
     @Published var index = -1
+    @Published var menu = false
+    @Published var theme: ColorScheme?
+    @Published var launching = true
+    var needsAuthentication = true
+
+    func navigate(_ index: Int) {
+        UISelectionFeedbackGenerator().selectionChanged()
+        view.evaluateJavaScript("window.sakTab(\(index))",completionHandler:nil)
+    }
+    func authenticateIfReady() {
+        guard !launching, needsAuthentication, UIApplication.shared.applicationState == .active else { return }
+        needsAuthentication = false
+        view.evaluateJavaScript("window.sakAuthenticate?.()",completionHandler:nil)
+    }
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        let insets = webView.window?.safeAreaInsets ?? webView.safeAreaInsets
+        let css = """
+        document.documentElement.style.setProperty('--window-top','\(insets.top)px');
+        document.documentElement.style.setProperty('--window-bottom','\(insets.bottom)px');
+        """
+        webView.evaluateJavaScript(css,completionHandler:nil)
+        DispatchQueue.main.asyncAfter(deadline:.now()+0.65) {
+            self.launching = false
+            self.authenticateIfReady()
+        }
+    }
     private var root: UIViewController? { view.window?.rootViewController }
     lazy var view: WKWebView = {
         let config = WKWebViewConfiguration()
         config.userContentController.addScriptMessageHandler(self, contentWorld: .page, name:"sakoo")
         let browser = WKWebView(frame:.zero, configuration:config)
+        browser.isOpaque = false
+        browser.backgroundColor = .clear
+        browser.scrollView.showsVerticalScrollIndicator = false
         browser.navigationDelegate = self
         browser.uiDelegate = self
         browser.scrollView.contentInsetAdjustmentBehavior = .never
@@ -78,12 +250,20 @@ struct Browser: UIViewRepresentable {
         let url = action.request.url
         decisionHandler(url?.isFileURL == true && url?.lastPathComponent == "index.html" ? .allow : .cancel)
     }
-    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { launching = true; needsAuthentication = true; menu = false; webView.reload() }
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage, replyHandler: @escaping (Any?, String?)->Void) {
         guard message.frameInfo.isMainFrame, message.frameInfo.request.url?.isFileURL == true,
               let info = message.body as? [String:Any], let action = info["action"] as? String else {replyHandler(false,nil);return}
-        if action == "tab" {
+        if action == "more" {
+            menu = index >= 0
+            replyHandler(menu,nil)
+        } else if action == "theme" {
+            let mode = info["mode"] as? String
+            theme = mode == "Gelap" ? .dark : mode == "Terang" ? .light : nil
+            replyHandler(true,nil)
+        } else if action == "tab" {
             index = info["tab"] as? Int ?? -1
+            if index < 0 { menu = false }
             replyHandler(true,nil)
         } else if action == "share", let name = info["name"] as? String,
                   name == (name as NSString).lastPathComponent, !name.hasPrefix("."),
