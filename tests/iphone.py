@@ -7,9 +7,10 @@ with sync_playwright() as pw:
  errors=[]
  p.on("pageerror",lambda e:errors.append(str(e)))
  p.add_init_script("""
- window.calls=[];
+ window.calls=[]; window.exportsSent=[];
  window.webkit={messageHandlers:{sakoo:{postMessage:async o=>{
    calls.push(o.action==='tab'?o.tab:o.action)
+   if(o.action==='share') exportsSent.push([o.name,o.data.length])
    if(o.action==='read') return sessionStorage.cancel?'':btoa('X'.repeat(32))
    return true
  }}}}
@@ -40,10 +41,24 @@ with sync_playwright() as pw:
     && getComputedStyle(target).borderRadius===getComputedStyle(ring).borderRadius
     && b.bottom<innerHeight-34 && document.querySelector('.walkCard').getBoundingClientRect().bottom < b.top
   }""")
- click('Lewati tur')
+ click('Coba jurnal contoh')
+ for name in ['Riwayat','Rencana','Tabungan','Ringkasan','Catat']:
+  target=p.locator('[aria-describedby=walkText]')
+  p.wait_for_function("""name=>{
+    const t=document.querySelector('[aria-describedby=walkText]')
+    return t && (t.dataset.walk || t.ariaLabel)===name && t.offsetWidth>0
+  }""",arg=name)
+  assert p.locator('nav button:visible').count()==4
+  assert not p.locator('nav [data-walk=Lainnya]').is_visible()
+  if name!='Catat': target.tap()
+ click('Selesai dan keluar dari contoh')
  click('Mulai catat uang')
  click('Langsung mulai dengan Rp0')
  p.locator('.balance').wait_for()
+ click('Sembunyikan jurnal')
+ assert not p.locator('nav').is_visible()
+ click('Tampilkan jurnal')
+ p.wait_for_function("()=>document.documentElement.classList.contains('nativeBar')")
  def test_press(selector,inset):
   button=p.locator(selector)
   button.scroll_into_view_if_needed()
@@ -160,3 +175,44 @@ with sync_playwright() as pw:
  assert '5.000.000' in p.locator('.balance').inner_text()
  assert not errors,errors
  print("Automatic biometric entry, cancellation, retry, PIN + biometrics and balance OK")
+
+ # Lazy export libraries must not mount the legacy web app or replace the iOS gate.
+ go(11)
+ p.evaluate("window.reportPage=document.querySelector('.journalExport')")
+ def password():
+  modal=p.locator('dialog.sakPassword')
+  modal.wait_for()
+  for field in modal.locator('input[type=password]').all():field.fill('test-only-export-112')
+  modal.locator('form button').tap()
+  modal.wait_for(state='detached',timeout=20000)
+ for protected in [False,True]:
+  p.locator('.journalLock input').set_checked(protected)
+  for fmt,ext in [('PDF','pdf'),('Word','docx'),('Excel','xlsx'),('CSV','csv')]:
+   export=p.get_by_role('button',name='Ekspor '+fmt,exact=True)
+   if protected and fmt=='CSV':
+    assert export.is_disabled()
+    continue
+   n=p.evaluate('exportsSent.length')
+   export.tap()
+   if protected:password()
+   p.wait_for_function('n=>exportsSent.length===n+1',arg=n)
+   filename,size=p.evaluate("exportsSent.at(-1)")
+   assert filename.endswith('.'+ext) and size>100
+   p.wait_for_timeout(220)
+   assert p.evaluate("reportPage.isConnected && !document.querySelector('.appGate')"),fmt
+   assert p.locator('.menuBrand').is_visible()
+  print('Native journal still active after export, password',protected)
+ go(15)
+ click('Unduh cadangan')
+ password()
+ assert p.evaluate("exportsSent.at(-1)[0].endsWith('.json')")
+ go(0)
+ assert '5.000.000' in p.locator('.balance').inner_text()
+ click('Kunci Sakoo')
+ p.locator('.appGate').wait_for()
+ assert 'Face ID' in p.locator('.appGate').inner_text()
+ p.evaluate('window.sakAuthenticate()')
+ done()
+ p.locator('.balance').wait_for()
+ assert not errors,errors
+ print('Backup, re-lock and native unlock after export OK')

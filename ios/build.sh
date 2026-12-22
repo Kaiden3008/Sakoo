@@ -11,11 +11,21 @@ for size in 120 180; do sips -z "$size" "$size" ios/Icon.png --out "$app/Icon$si
 python3 - <<'PY'
 import plistlib,os
 info=dict(CFBundleIdentifier='app.sakoo.journal',CFBundleName='Sakoo',CFBundleExecutable='Sakoo',
- CFBundleShortVersionString='1.1.1',CFBundleVersion=os.getenv('GITHUB_RUN_NUMBER','1'),CFBundlePackageType='APPL',CFBundleDevelopmentRegion='id',
+ CFBundleShortVersionString='1.1.2',CFBundleVersion=os.getenv('GITHUB_RUN_NUMBER','1'),CFBundlePackageType='APPL',CFBundleDevelopmentRegion='id',
  CFBundleSupportedPlatforms=['iPhoneOS'],UIDeviceFamily=[1],MinimumOSVersion='16.0',LSRequiresIPhoneOS=True,
  UILaunchScreen={},UISupportedInterfaceOrientations=['UIInterfaceOrientationPortrait'],
  CFBundleIconFiles=['Icon120.png','Icon180.png'],NSFaceIDUsageDescription='Buka jurnal dan konfirmasi perubahan keamanan Sakoo.',
  UIApplicationSceneManifest=dict(UIApplicationSupportsMultipleScenes=False))
+# Show the installed build even after a local re-sign.
+from pathlib import Path
+page=Path('Payload/Sakoo.app/Web/index.html')
+# Lazy PDF and plugin imports must not bootstrap a second (browser) journal.
+bundle=page.with_name('bundle.js').read_text()
+if 'init_index_vault3' in bundle or bundle.count('.createRoot(document.getElementById("root"))') != 1:
+    raise SystemExit("Expected one Sakoo application root in the iOS bundle")
+version=info['CFBundleShortVersionString']
+build=info['CFBundleVersion']
+page.write_text(page.read_text().replace('</head>',f'<meta name="sakoo-build" content="{version} ({build})"></head>'))
 with open('Payload/Sakoo.app/Info.plist','wb') as f:plistlib.dump(info,f)
 PY
 plutil -lint "$app/Info.plist"

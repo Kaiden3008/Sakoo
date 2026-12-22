@@ -169,3 +169,34 @@ dialog[aria-label=Catat] form>.primary{position:static;flex:none;margin-top:8px}
 .entryFields :is(input,select){min-width:0;max-width:100%}
 main.welcome{padding-block:calc(16px + var(--top-inset)) calc(16px + var(--bottom-inset))}
 dialog:not(.appGate):not([aria-label=Catat]){padding-bottom:calc(20px + var(--bottom-inset))}
+
+.buildLabel{display:block;color:var(--muted);font-size:.8rem;text-align:center;margin:14px 0 0}
+.welcome .buildLabel{margin:4px 0 0}
+
+/* SwiftUI handles ordinary navigation. Keep matching, measurable targets for the
+   web tour's spotlight and its click guard, even before a step is activated. */
+#root nav{
+  visibility:hidden;position:fixed;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 70px;
+  inset:auto 16px calc(4px + var(--bottom-inset));height:60px;width:auto;gap:0;
+  max-width:490px;margin:auto;padding:5px 0 5px 5px;overflow:visible;
+  border:none;background:none;box-shadow:none;isolation:isolate;
+}
+body:has(.walkCard):not(:has(dialog[open])) #root nav:not(:has(button:disabled)){visibility:visible}
+#root nav::before,#root nav button[data-walk=Catat]{
+  border-radius:40px;background:var(--mist);box-shadow:var(--glass-depth),0 5px 20px #16110a12;
+  -webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%);
+}
+#root nav::before{content:"";position:absolute;inset:0 70px 0 0;z-index:-1}
+#root nav button{
+  display:none;min-height:50px;border-radius:25px;padding:2px 0;gap:2px;font-size:11px;
+  flex-direction:column;color:var(--ink);font-weight:600;
+}
+#root nav button:is([data-walk=Ringkasan],[data-walk=Riwayat],[data-walk=Rencana],[data-walk=Catat]){display:flex}
+#root nav button[aria-current]{color:var(--accent);background:var(--press)}
+#root nav button[data-walk=Catat]{order:4;margin:-4px 0 -4px auto;width:58px;height:58px;color:var(--accent)}
+#root nav button[data-walk=Catat] span{position:absolute;clip-path:inset(50%);height:1px;width:1px}
+#root nav button[data-walk=Catat] svg{background:none;color:inherit;margin:0;padding:0;width:28px;height:28px}
+#root nav button[aria-describedby=walkText]{background:var(--champagne);color:var(--on-champagne)}
+@media(prefers-reduced-transparency:reduce){
+  #root nav::before,#root nav button[data-walk=Catat]{-webkit-backdrop-filter:none;backdrop-filter:none}
+}
