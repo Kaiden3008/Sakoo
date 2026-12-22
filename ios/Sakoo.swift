@@ -71,6 +71,10 @@ private extension View {
     }
 }
 
+private func sakooAccent(_ scheme: ColorScheme) -> Color {
+    scheme == .dark ? Color(red:0.91,green:0.78,blue:0.55) : Color(red:0.50,green:0.36,blue:0.15)
+}
+
 struct NavigationDock: View {
     @ObservedObject var model: Journal
     @Environment(\.colorScheme) private var scheme
@@ -80,7 +84,7 @@ struct NavigationDock: View {
     private let destinations = [0,1,3]
     private let icons = ["chart.bar.fill","book.closed.fill","calendar"]
     private let labels = ["Ringkasan","Riwayat","Rencana"]
-    private var tint: Color { scheme == .dark ? Color(red:0.96,green:0.81,blue:0.55) : Color(red:0.47,green:0.31,blue:0.09) }
+    private var tint: Color { sakooAccent(scheme) }
 
     private func slot(_ x: CGFloat, _ w: CGFloat) -> Int {
         min(2,max(0,Int(x/w)))
@@ -97,45 +101,98 @@ struct NavigationDock: View {
                 if abs(drag.translation.height) < 55 { select(slot(drag.location.x,width)) }
             }
     }
+    private func strip(_ w: CGFloat, active: Int?, color: Color? = nil) -> some View {
+        HStack(spacing:0) {
+            ForEach(0..<3,id:\.self) { i in
+                VStack(spacing:2) {
+                    Image(systemName:icons[i]).font(.system(size:19,weight:.medium)).frame(height:23)
+                    Text(labels[i]).font(.caption2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.78)
+                }
+                .frame(width:w,height:50)
+                .foregroundStyle(color ?? (active == i ? tint : Color.primary))
+                .accessibilityElement(children:.ignore)
+                .accessibilityLabel(labels[i])
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAddTraits(model.index == destinations[i] ? .isSelected : [])
+                .accessibilityAction { select(i) }
+            }
+        }
+    }
+
+    // Magnify around the finger, keeping the stationary strip in the same coordinates.
+    // Only the rim separates colours so the caption under the finger stays sharp.
+    private func lens(_ w: CGFloat, center: CGFloat) -> some View {
+        let anchor = UnitPoint(x:center/(3*w),y:0.5)
+        let rim = LinearGradient(colors:[.white,.clear,.clear,.white],
+                                 startPoint:.leading,endPoint:.trailing)
+        func magnified(_ color: Color? = nil) -> some View {
+            strip(w,active:nil,color:color)
+                .scaleEffect(1.21,anchor:anchor)
+                .offset(x:1.5*w-center)
+                .frame(width:w+16,height:68)
+        }
+        return ZStack {
+            ZStack {
+                magnified(.cyan).offset(x:-1.8)
+                magnified(.orange).offset(x:1.8)
+            }.mask(rim).opacity(0.74)
+            magnified()
+        }
+        .clipShape(Capsule())
+        .background {
+            if #available(iOS 26.0, *) {
+                Capsule().fill(.white.opacity(0.045)).glassEffect(.clear,in:Capsule())
+            } else {
+                Capsule().fill(.ultraThinMaterial)
+            }
+        }
+        .overlay {
+            Capsule().strokeBorder(
+                LinearGradient(colors:[.white.opacity(0.92),.cyan.opacity(0.26),.clear,
+                                       .orange.opacity(0.32),.white.opacity(0.8)],
+                               startPoint:.topLeading,endPoint:.bottomTrailing),lineWidth:1.1)
+        }
+        .shadow(color:.black.opacity(0.12),radius:5,y:3)
+        .allowsHitTesting(false).accessibilityHidden(true)
+    }
+
     private func track(_ w: CGFloat) -> some View {
         let current = destinations.firstIndex(of:model.index)
         let active = finger.map { slot($0,w) } ?? current
         let x = finger.map { min(2*w,max(0,$0-w/2)) } ?? CGFloat(current ?? 0)*w
-        return ZStack(alignment:.leading) {
-            if active != nil {
-                Capsule()
-                    .fill(tint.opacity(finger == nil ? 0.14 : 0.23))
-                    .overlay(Capsule().stroke(.white.opacity(finger == nil ? 0.24 : 0.6),lineWidth: 0.8))
-                    .frame(width:w,height:50)
-                    .scaleEffect(finger != nil && !reduceMotion ? 1.075 : 1)
-                    .offset(x:x)
-                    .animation(reduceMotion ? nil : .interactiveSpring(response: finger == nil ? 0.32 : 0.13, dampingFraction: 0.82),value:x)
-            }
-            HStack(spacing:0) {
-                ForEach(0..<3,id:\.self) { i in
-                    VStack(spacing: 2) {
-                        Image(systemName: icons[i]).font(.system(size:19,weight:.medium)).frame(height:23)
-                        Text(labels[i]).font(.caption2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.78)
+        let lifted = finger != nil && !reduceMotion && !opaque
+        return strip(w,active:active)
+            .mask {
+                Rectangle().overlay(alignment:.leading) {
+                    if lifted {
+                        Capsule().frame(width:w+16,height:68).offset(x:x-8)
+                            .blendMode(.destinationOut)
                     }
-                    .frame(width:w,height:50)
-                    .foregroundStyle(active == i ? tint : Color.primary)
-                    .accessibilityElement(children:.ignore)
-                    .accessibilityLabel(labels[i])
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityAddTraits(current == i ? .isSelected : [])
-                    .accessibilityAction { select(i) }
+                }.compositingGroup()
+            }
+            .background(alignment:.leading) {
+                if active != nil {
+                    Capsule().fill(tint.opacity(lifted ? 0 : 0.15))
+                        .frame(width:w,height:50).offset(x:x)
+                        .animation(finger != nil || reduceMotion ? nil : .spring(response:0.3,dampingFraction:0.79),value:x)
                 }
             }
-        }
-        .contentShape(Rectangle())
-        .gesture(scrub(width:w))
-        .onChange(of: active) { _ in
-            if finger != nil { UISelectionFeedbackGenerator().selectionChanged() }
-        }
+            .overlay(alignment:.leading) {
+                if lifted {
+                    lens(w,center:x+w/2).offset(x:x-8)
+                        .transition(.scale(scale:0.84).combined(with:.opacity))
+                }
+            }
+            .animation(reduceMotion ? nil : .spring(response:0.24,dampingFraction:0.82),value:lifted)
+            .contentShape(Rectangle())
+            .gesture(scrub(width:w))
+            .onChange(of: active) { _ in
+                if finger != nil { UISelectionFeedbackGenerator().selectionChanged() }
+            }
     }
     var body: some View {
         HStack(spacing:12) {
-            GeometryReader { proxy in track(proxy.size.width/3) }
+            GeometryReader { proxy in track(max(1,proxy.size.width/3)) }
                 .frame(height:50).padding(5)
                 .sakooGlass(Capsule(),opaque:opaque,interactive:true)
             Button { model.navigate(2) } label: {
@@ -155,6 +212,7 @@ private struct MoreSheet: View {
     @ObservedObject var model: Journal
     @Environment(\.accessibilityReduceTransparency) private var opaque
     @Environment(\.scenePhase) private var phase
+    @Environment(\.colorScheme) private var scheme
     let routes = [10,11,12,13,15,16]
     let symbols = ["wallet.bifold","chart.pie","arrow.left.arrow.right","gearshape","externaldrive","questionmark.circle"]
     let titles = ["Dompet","Laporan","Utang & piutang","Pengaturan","Data & cadangan","Cara pakai Sakoo"]
@@ -164,8 +222,11 @@ private struct MoreSheet: View {
                 Text("Sakoo").font(.title.bold())
                 Spacer()
                 Button { model.menu = false } label: {
-                    Image(systemName:"xmark").font(.headline).frame(width:44,height:44)
-                }.sakooGlass(Circle(),opaque:opaque,interactive:true).accessibilityLabel("Tutup")
+                    Image(systemName:"xmark").font(.system(size:17,weight:.semibold))
+                        .foregroundStyle(.primary).frame(width:44,height:44)
+                        .contentShape(Circle()).sakooGlass(Circle(),opaque:opaque,interactive:true)
+                }
+                .buttonStyle(.plain).accessibilityLabel("Tutup")
             }.padding(.horizontal,20).padding(.top,24)
             ScrollView {
                 VStack(spacing:0) {
@@ -175,7 +236,7 @@ private struct MoreSheet: View {
                             model.navigate(routes[i])
                         } label: {
                             HStack(spacing:14) {
-                                Image(systemName:symbols[i]).frame(width:26).foregroundStyle(Color(uiColor:.systemOrange))
+                                Image(systemName:symbols[i]).frame(width:26).foregroundStyle(sakooAccent(scheme))
                                 Text(titles[i]).font(.body.weight(.medium))
                                 Spacer()
                                 Image(systemName:"chevron.right").font(.footnote.bold()).foregroundStyle(.secondary)
@@ -191,7 +252,7 @@ private struct MoreSheet: View {
     }
     @ViewBuilder var body: some View {
         if #available(iOS 26.0, *) {
-            panel.sakooGlass(RoundedRectangle(cornerRadius:34),opaque:opaque).presentationBackground(.clear)
+            panel
         } else if #available(iOS 16.4, *) {
             panel.presentationBackground(.regularMaterial)
         } else { panel }

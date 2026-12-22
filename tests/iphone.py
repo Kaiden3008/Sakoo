@@ -30,10 +30,82 @@ with sync_playwright() as pw:
   d=p.locator('.appManage:visible,.appGate:visible')
   for i,v in enumerate(values):d.locator('input').nth(i).fill(v)
   d.locator('.primary').tap()
+ p.locator('.walkFrame').wait_for()
+ for width,height in [(320,568),(375,812)]:
+  p.set_viewport_size(dict(width=width,height=height))
+  p.wait_for_function("""()=>{
+   const ring=document.querySelector('.walkFrame'), target=document.querySelector('.tryDemo')
+   const a=ring.getBoundingClientRect(), b=target.getBoundingClientRect()
+   return ['left','top','width','height'].every(k=>Math.abs(a[k]-b[k])<1)
+    && getComputedStyle(target).borderRadius===getComputedStyle(ring).borderRadius
+    && b.bottom<innerHeight-34 && document.querySelector('.walkCard').getBoundingClientRect().bottom < b.top
+  }""")
  click('Lewati tur')
  click('Mulai catat uang')
  click('Langsung mulai dengan Rp0')
  p.locator('.balance').wait_for()
+ def test_press(selector,inset):
+  button=p.locator(selector)
+  button.scroll_into_view_if_needed()
+  r=button.bounding_box()
+  p.mouse.move(r['x']+20,r['y']+20)
+  p.mouse.down()
+  p.wait_for_timeout(300)
+  result=button.evaluate("""b=>{
+   const style=getComputedStyle(b), parent=b.parentElement
+   return [style.backgroundColor,parseFloat(style.borderRadius),
+    parseFloat(getComputedStyle(parent).borderRadius),b.offsetWidth,parent.clientWidth]
+  }""")
+  p.mouse.move(1,1)
+  p.mouse.up()
+  bg,radius,outer,w,box=result
+  assert radius==outer-inset and w==box-2*inset and bg!='rgba(0, 0, 0, 0)',result
+  return bg
+ daily=test_press('button.daily',4)
+ go(3)
+ assert test_press('.hubItem[aria-label="Tagihan"]',5)==daily
+ go(0)
+ for width,height,theme in [(320,568,'light'),(375,812,'dark'),(390,844,'light')]:
+  p.emulate_media(color_scheme=theme)
+  p.set_viewport_size(dict(width=width,height=height))
+  click('Transfer')
+  p.locator('dialog summary').tap()
+  def check_clear():
+   p.wait_for_function("""()=>{
+    const box=s=>document.querySelector('dialog '+s).getBoundingClientRect()
+    const fields=box('.entryFields'), save=box('form .primary')
+    return box('[name=date]').top>=fields.top && box('[name=note]').bottom<=fields.bottom
+     && fields.bottom+6<=save.top && save.bottom<=innerHeight-33
+   }""")
+  check_clear()
+  if width==375:
+   p.screenshot(path='/tmp/iphone-transfer.png')
+   p.locator('dialog input[name=note]').focus()
+   p.set_viewport_size(dict(width=width,height=480))
+   check_clear()
+   p.set_viewport_size(dict(width=width,height=height))
+  p.keyboard.press('Escape')
+  p.locator('dialog').wait_for(state='detached')
+ print('Tour, pressed cards, transfer fields and submit clearance OK')
+ go(13)
+ for city,zone in [('Makassar','WITA'),('Jayapura','WIT'),('Jakarta','WIB')]:
+  p.locator('main .row').first.tap()
+  p.locator('dialog [name=zone]').select_option('Asia/'+city)
+  p.locator('dialog input[name=name]').fill('Demo')
+  p.locator('dialog .primary').tap()
+  p.locator('dialog').wait_for(state='detached')
+  p.reload()
+  go(13)
+  assert zone+' · '+city in p.locator('main .row').first.inner_text()
+  go(0)
+  click('Uang masuk')
+  expected=p.evaluate("city=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/'+city}).format(new Date())",city)
+  assert p.locator('dialog [name=date]').input_value()==expected
+  p.keyboard.press('Escape')
+  go(13)
+ print('Timezone labels, profile persistence and default transaction dates OK')
+ p.set_viewport_size(dict(width=375,height=812))
+ go(0)
  click('Uang masuk')
  p.locator('dialog input[name=a]').fill('5000000')
  p.locator('dialog .primary').tap()

@@ -2,6 +2,9 @@
 :root {
   --top-inset:max(env(safe-area-inset-top,0px),var(--window-top,0px));
   --bottom-inset:max(env(safe-area-inset-bottom,0px),var(--window-bottom,0px));
+  --champagne:#e8c78d;
+  --on-champagne:#201b12;
+  --press:color-mix(in srgb,var(--champagne) 21%,var(--panel));
   --mist:color-mix(in srgb,var(--panel) 83%,transparent);
   --edge:color-mix(in srgb,var(--ink) 8%,transparent);
   --gleam:color-mix(in srgb,var(--panel) 72%,white);
@@ -51,7 +54,7 @@ main .balance {
 main .balance b {font-size:clamp(1.6rem,8.64vw,2.55rem);margin:4px 0 17px;letter-spacing:-.04em;line-height:1.15}
 main .balance .flow {
   position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;
-  margin-inline:-8px;padding:12px 0;border-radius:16px;color:#fffdf7;
+  width:calc(100% + 16px);margin-inline:-8px;padding:12px 0;border-radius:16px;color:#fffdf7;
   border:1px solid #fff2;background:linear-gradient(115deg,#ffffff16,#fff1);
   box-shadow:inset 0 1px 0 #ffffff17;
   -webkit-backdrop-filter:blur(14px) saturate(130%);backdrop-filter:blur(14px) saturate(130%);
@@ -80,11 +83,11 @@ main .balance .flow {
 .hubItem>span:first-child {width:40px;height:40px;border-radius:14px;box-shadow:inset 0 1px 0 var(--gleam)}
 .hubItem small {font-size:.84rem}
 .hub .backupLink {border-radius:18px;padding:14px 16px;margin:16px 0 8px}
-main :is(.row,.hubItem,.sakQuick button,.ledgerLine button,.backupLink),.top button {
+main :is(.row,.hubItem,.sakQuick button,.ledgerLine button,.backupLink,.daily,summary),dialog summary,.top button {
   transition:transform .2s ease-out,background-color .18s,box-shadow .18s;
 }
-main :is(button.row,.hubItem,.backupLink):active,.sakQuick button:active {
-  transform:scale(.982);opacity:1;background-color:color-mix(in srgb,var(--accent) 13%,var(--panel));
+main :is(button.row,.hubItem,.daily,.backupLink,.sakQuick button,header button:not(.brand),.weekly summary):active,dialog .sakExtra summary:active {
+  transform:scale(.982);opacity:1;background-color:var(--press);
   box-shadow:inset 0 1px 0 var(--gleam);
 }
 main :is(.allowance,section,.weekly) button.row:not(.ledgerLine .row) {
@@ -94,7 +97,8 @@ main :is(.allowance,section,.weekly) button.row:only-child {border-radius:16px}
 main :is(.allowance,section,.weekly) button.row {border-bottom:0}
 main :is(.allowance,section,.weekly) button.row+button.row {border-top:1px solid var(--line)}
 @media (hover:none) {
-  main :is(.hubItem,button.row:not(.ledgerLine .row)):hover:not(:active){background:transparent}
+  main :is(.hubItem,.daily,.weekly summary,button.row:not(.ledgerLine .row)):hover:not(:active),
+  dialog .sakExtra summary:hover:not(:active){background:transparent}
 }
 dialog.appGate[open]{padding-top:calc(16px + var(--top-inset));padding-bottom:calc(16px + var(--bottom-inset))}
 .appGate>img{width:74px;height:74px;margin-bottom:18px}
@@ -113,3 +117,55 @@ dialog.appGate[open]{padding-top:calc(16px + var(--top-inset));padding-bottom:ca
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
+
+/* Concentric insets keep the touch surface inside the surrounding card. */
+main section.allowance:not(.balance){padding:4px;border-radius:20px}
+main section.allowance button:is(.daily,.row):not(.ledgerLine .row){
+  padding:12px;margin:0;width:100%;border-radius:16px;border:0;min-height:52px;
+}
+main .allowance button+button{position:relative}
+main .allowance button+button::before{
+  content:"";position:absolute;inset:0 12px auto;height:1px;background:var(--line);
+}
+main .weekly summary,dialog .sakExtra summary{border-radius:14px;padding:12px;min-height:44px}
+dialog .sakExtra[open] summary{margin-bottom:10px;background-color:var(--bg)}
+dialog .sakExtra label+label{display:block;margin-top:14px}
+button,summary{-webkit-tap-highlight-color:transparent}
+
+/* A single gold fill in both appearances, with dark ink for contrast. */
+:root body button.primary:not(.danger),
+:root dialog[aria-label=Catat] .seg button[aria-pressed=true],
+:root.inWalk button[aria-describedby=walkText]{
+  background:var(--champagne);color:var(--on-champagne);
+  box-shadow:inset 0 1px 0 #ffffff52,inset 0 0 0 1px #55370b1a;
+  font-weight:600;
+}
+:root body button.primary:enabled:active{filter:brightness(.94)}
+.welcome button.tryDemo{min-height:52px;border-radius:16px}
+:root.inWalk button[aria-describedby=walkText] :is(small,svg){color:inherit}
+:root.inWalk button[aria-describedby=walkText]{transform:none;transition:none}
+.walkFrame,.liveLayer .walkFrame{
+  outline:0;
+  box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--champagne),0 0 0 200vmax #050609ad;
+}
+@media(min-height:641px){.walkCard{padding-top:16px}}
+
+/* The submit row takes real space. Only the fields scroll under the header. */
+dialog[aria-label=Catat][open]{
+  display:flex;flex-direction:column;overflow:hidden;
+  max-height:calc(var(--entry-height,100dvh) - var(--top-inset) - 10px);
+  bottom:var(--entry-bottom,0px);
+  padding-bottom:max(14px,calc(var(--bottom-inset) - var(--entry-bottom,0px)));
+}
+dialog[aria-label=Catat]::before,dialog[aria-label=Catat]>header{flex:none}
+dialog[aria-label=Catat] form{min-height:0;gap:0}
+dialog[aria-label=Catat] form>.primary{position:static;flex:none;margin-top:8px}
+.entryFields{
+  display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;gap:16px;
+  overflow:auto;overscroll-behavior:contain;min-height:0;
+  padding:6px 20px clamp(14px,3dvh,26px);margin-inline:-20px;
+  scroll-padding-block:8px 16px;
+}
+.entryFields :is(input,select){min-width:0;max-width:100%}
+main.welcome{padding-block:calc(16px + var(--top-inset)) calc(16px + var(--bottom-inset))}
+dialog:not(.appGate):not([aria-label=Catat]){padding-bottom:calc(20px + var(--bottom-inset))}
