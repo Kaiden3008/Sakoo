@@ -52,7 +52,7 @@ with sync_playwright() as pw:
   assert not p.locator('nav [data-walk=Lainnya]').is_visible()
   if name!='Catat': target.tap()
  click('Selesai dan keluar dari contoh')
- click('Mulai catat uang')
+ click('Lanjut sebagai Tamu')
  click('Langsung mulai dengan Rp0')
  p.locator('.balance').wait_for()
  click('Sembunyikan jurnal')

@@ -275,6 +275,7 @@ struct Browser: UIViewRepresentable {
 }
 
 @MainActor final class Journal: NSObject, ObservableObject, WKScriptMessageHandlerWithReply, WKNavigationDelegate, WKUIDelegate {
+    private let drive = Drive()
     @Published var index = -1
     @Published var menu = false
     @Published var theme: ColorScheme?
@@ -325,7 +326,16 @@ struct Browser: UIViewRepresentable {
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage, replyHandler: @escaping (Any?, String?)->Void) {
         guard message.frameInfo.isMainFrame, message.frameInfo.request.url?.isFileURL == true,
               let info = message.body as? [String:Any], let action = info["action"] as? String else {replyHandler(false,nil);return}
-        if action == "more" {
+        if action == "google" {
+            Task { @MainActor in
+                do {
+                    let result = try await drive.run(info,window:webView.window)
+                    replyHandler(result,nil)
+                } catch {
+                    replyHandler(["error":error.localizedDescription],nil)
+                }
+            }
+        } else if action == "more" {
             menu = index >= 0
             replyHandler(menu,nil)
         } else if action == "theme" {

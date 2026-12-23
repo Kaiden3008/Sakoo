@@ -23053,7 +23053,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     ],
     Welcome: [
       "Mulai pakai Sakoo",
-      ["begin", "Mulai jurnal pribadi", "Ketuk Mulai catat uang. Untuk mencoba tanpa memakai data pribadi, pilih Coba jurnal contoh."],
+      ["begin", "Mulai jurnal pribadi", "Ketuk Lanjut sebagai Tamu atau masuk dengan Google lalu ketuk Mulai catat uang. Untuk mencoba tanpa memakai data pribadi, pilih Coba jurnal contoh."],
       ["zone", "Pilih zona waktu", "Pastikan zona waktu sesuai tempat tinggal agar tanggal transaksi tepat."],
       ["opening", "Masukkan saldo awal", "Isi nama dompet dan saldo yang ada sekarang. Pengaturan berikutnya bisa dilakukan nanti."],
       ["next", "Atur uang masuk", "Isi jadwal jika sudah tahu tanggal gajian. Jika belum, lewati dengan Lanjut."],
@@ -23736,7 +23736,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     const opening = mode === "open", safety = mode === "safety";
     const title2 = journal ? "Lindungi file " + format : opening ? "Buka cadangan" : safety ? "Lindungi jurnal saat ini" : "Lindungi cadangan";
     const tip = journal ? "Password ini diperlukan setiap kali file dibuka. Simpan terpisah dari file jurnal." : opening ? "Masukkan password saat file ini dibuat. Kamu bisa memeriksa isinya sebelum mengganti jurnal." : safety ? "Sebelum mengganti jurnal, buat password untuk salinan jurnal yang sekarang ada di perangkat." : "Buat password untuk mengenkripsi file. Simpan password di tempat aman, terpisah dari file.";
-    const label = opening ? "Buka cadangan" : safety ? "Unduh salinan jurnal" : "Enkripsi dan unduh";
+    const label = mode==="drive" ? "Enkripsi dan aktifkan" : opening ? "Buka cadangan" : safety ? "Unduh salinan jurnal" : "Enkripsi dan unduh";
     return new Promise((resolve) => {
       const modal = document.createElement("dialog");
       modal.className = "sakPassword";
@@ -23746,8 +23746,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       const [pass, repeat] = form.querySelectorAll("input");
       const submit = form.querySelector("button"), close = modal.querySelector("header button");
       const error = form.querySelector("[role=alert]");
-      modal.querySelector("h2").textContent = title2;
-      modal.querySelector("p").textContent = tip;
+      modal.querySelector("h2").textContent = mode==="drive"?"Lindungi cadangan Drive":title2;
+      modal.querySelector("p").textContent = mode==="drive"?"Gunakan password khusus cadangan. Simpan di tempat aman untuk pemulihan di perangkat lain. Sakoo menyimpan password di Keychain dan mengunggah jurnal terenkripsi ke akun yang dipilih.":tip;
       pass.autocomplete = opening ? "current-password" : "new-password";
       if (opening) repeat.parentElement.remove();
       form.querySelector(".sakHint").textContent = opening ? "Sakoo tidak menyimpan password." : "Minimal 12 karakter. Kalau lupa, password tidak bisa dipulihkan.";
@@ -24001,10 +24001,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       h5({ ...f5, [S5.name]: S5.value });
     }, onSubmit: (y5) => {
       y5.preventDefault(), i === 4 ? z5() : c5(i + 1);
-    }, children: [m6.jsxs("small", { children: ["Langkah ", i, " dari 4"] }), m6.jsx("h1", { children: b5[i] }), sakHint2(["", "Pilih zona waktu agar tanggal transaksi sesuai.", "Masukkan uang yang kamu punya sekarang. Dompet lain bisa ditambah nanti.", "Isi jika kamu tahu tanggal gajian atau kiriman berikutnya. Boleh dikosongkan.", "Kalau belum ada tagihan, langsung buka ringkasan."][i]), m6.jsx("div", { className: "stack", children: i === 1 ? m6.jsxs(m6.Fragment, { children: [m6.jsx(Ke5, { name: "name", label: "Nama panggilan (opsional)", value: f5.name, optional: true }), m6.jsx(Ke5, { label: "Zona waktu", name: "zone", options: sakZones, value: f5.zone })] }) : i === 2 ? m6.jsxs(m6.Fragment, { children: [m6.jsx(Ke5, { label: "Nama dompet", name: "wallet", value: f5.wallet || "Tunai" }), m6.jsx(Ke5, { label: "Jenis", name: "type", options: ["Tunai", "Bank", "E-wallet", "Lainnya"], value: f5.type }), m6.jsx(Ke5, { label: "Saldo awal (Rp)", type: "money", name: "a", value: f5.a, optional: true })] }) : i === 3 ? m6.jsxs(m6.Fragment, { children: [m6.jsx(Ke5, { label: "Sumber", name: "source", optional: true, value: f5.source || "Uang kiriman" }), m6.jsx(Ke5, { label: "Estimasi (Rp)", type: "money", optional: true, name: "estimate", value: f5.estimate }), m6.jsx(Ke5, { label: "Tanggal berikutnya", type: "date", name: "next", optional: true, value: f5.next }), m6.jsx(Ke5, { label: "Jadwal", options: ["Bulanan", "Mingguan", "Tidak tetap"], name: "cadence", value: f5.cadence })] }) : m6.jsxs(m6.Fragment, { children: [m6.jsx(Ke5, { name: "title", label: "Nama tagihan", optional: true, value: f5.title || "Sewa kos" }), m6.jsx(Ke5, { name: "bill", type: "money", label: "Nominal (opsional)", optional: true, value: f5.bill }), m6.jsx(Ke5, { name: "due", type: "date", label: "Jatuh tempo", optional: true, value: f5.due }), m6.jsx("p", { children: "Anggaran, tabungan, dan tagihan berulang bisa diatur di Rencana." })] }) }, i), m6.jsx("button", { className: "primary", children: i === 4 ? "Buka ringkasan" : "Lanjut" }), m6.jsx("button", { type: "button", onClick: () => c5(i - 1), children: "Kembali" }), i === 2 && m6.jsx("button", { type: "button", onClick: () => z5(), children: "Simpan dan atur sisanya nanti" }), i === 1 && m6.jsx("button", { type: "button", onClick: () => z5(true), children: "Langsung mulai dengan Rp0" })] }) : m6.jsxs(m6.Fragment, { children: [m6.jsx(SakWalk2, { welcome: true }), m6.jsxs("div", { className: "cover", children: [m6.jsx("div", { className: "motif", "aria-hidden": true, children: [28, 54, 38, 68, 94, 50, 72, 42, 62, 100, 76, 54, 30].map((y5, S5) => m6.jsx("i", { style: { height: y5 + "%" } }, S5)) }), m6.jsxs("h1", { children: ["Uang lebih terarah,", m6.jsx("br", {}), "hari lebih tenang."] }), m6.jsx("p", { children: "Catat pengeluaran dan lihat berapa yang bisa kamu pakai hari ini." })] }), m6.jsx("button", { className: "primary", onClick: () => {
+    }, children: [m6.jsxs("small", { children: ["Langkah ", i, " dari 4"] }), m6.jsx("h1", { children: b5[i] }), sakHint2(["", "Pilih zona waktu agar tanggal transaksi sesuai.", "Masukkan uang yang kamu punya sekarang. Dompet lain bisa ditambah nanti.", "Isi jika kamu tahu tanggal gajian atau kiriman berikutnya. Boleh dikosongkan.", "Kalau belum ada tagihan, langsung buka ringkasan."][i]), m6.jsx("div", { className: "stack", children: i === 1 ? m6.jsxs(m6.Fragment, { children: [m6.jsx(Ke5, { name: "name", label: "Nama panggilan (opsional)", value: f5.name, optional: true }), m6.jsx(Ke5, { label: "Zona waktu", name: "zone", options: sakZones, value: f5.zone })] }) : i === 2 ? m6.jsxs(m6.Fragment, { children: [m6.jsx(Ke5, { label: "Nama dompet", name: "wallet", value: f5.wallet || "Tunai" }), m6.jsx(Ke5, { label: "Jenis", name: "type", options: ["Tunai", "Bank", "E-wallet", "Lainnya"], value: f5.type }), m6.jsx(Ke5, { label: "Saldo awal (Rp)", type: "money", name: "a", value: f5.a, optional: true })] }) : i === 3 ? m6.jsxs(m6.Fragment, { children: [m6.jsx(Ke5, { label: "Sumber", name: "source", optional: true, value: f5.source || "Uang kiriman" }), m6.jsx(Ke5, { label: "Estimasi (Rp)", type: "money", optional: true, name: "estimate", value: f5.estimate }), m6.jsx(Ke5, { label: "Tanggal berikutnya", type: "date", name: "next", optional: true, value: f5.next }), m6.jsx(Ke5, { label: "Jadwal", options: ["Bulanan", "Mingguan", "Tidak tetap"], name: "cadence", value: f5.cadence })] }) : m6.jsxs(m6.Fragment, { children: [m6.jsx(Ke5, { name: "title", label: "Nama tagihan", optional: true, value: f5.title || "Sewa kos" }), m6.jsx(Ke5, { name: "bill", type: "money", label: "Nominal (opsional)", optional: true, value: f5.bill }), m6.jsx(Ke5, { name: "due", type: "date", label: "Jatuh tempo", optional: true, value: f5.due }), m6.jsx("p", { children: "Anggaran, tabungan, dan tagihan berulang bisa diatur di Rencana." })] }) }, i), m6.jsx("button", { className: "primary", children: i === 4 ? "Buka ringkasan" : "Lanjut" }), m6.jsx("button", { type: "button", onClick: () => c5(i - 1), children: "Kembali" }), i === 2 && m6.jsx("button", { type: "button", onClick: () => z5(), children: "Simpan dan atur sisanya nanti" }), i === 1 && m6.jsx("button", { type: "button", onClick: () => z5(true), children: "Langsung mulai dengan Rp0" })] }) : m6.jsxs(m6.Fragment, { children: [m6.jsx(SakWalk2, { welcome: true }), m6.jsxs("div", { className: "cover", children: [m6.jsx("div", { className: "motif", "aria-hidden": true, children: [28, 54, 38, 68, 94, 50, 72, 42, 62, 100, 76, 54, 30].map((y5, S5) => m6.jsx("i", { style: { height: y5 + "%" } }, S5)) }), m6.jsxs("h1", { children: ["Uang lebih terarah,", m6.jsx("br", {}), "hari lebih tenang."] }), m6.jsx("p", { children: "Catat pengeluaran dan lihat berapa yang bisa kamu pakai hari ini." })] }), m6.jsx(cloud.Start, { onClick: () => {
       rememberTour2();
       c5(1);
-    }, children: "Mulai catat uang" }), m6.jsx("button", { className: "tryDemo", onClick: () => a15(id2()), children: "Coba jurnal contoh" }), m6.jsxs("small", { children: [m6.jsx(mS2, {}), " Data tersimpan di perangkat. Simpan cadangan agar data tetap ada saat aplikasi dihapus.", buildLabel()] })] }), s && m6.jsx("p", { role: "alert", children: s })] });
+    }, children: "Mulai catat uang" }), m6.jsx(cloud.Panel,{welcome:true}), m6.jsx("button", { className: "tryDemo", onClick: () => a15(id2()), children: "Coba jurnal contoh" }), m6.jsxs("small", { children: [m6.jsx(mS2, {}), " Data tersimpan di perangkat. Simpan cadangan agar data tetap ada saat aplikasi dihapus.", buildLabel()] })] }), s && m6.jsx("p", { role: "alert", children: s })] });
   }
   var Vu3 = ["Ringkasan", "Riwayat", "Catat", "Rencana", "Lainnya"];
   var Uu3 = ["Anggaran", "Tagihan", "Tabungan", "Siklus uang", "Transaksi rutin"];
@@ -24173,9 +24173,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         case "Pengaturan":
           return m6.jsxs(m6.Fragment, { children: [m6.jsx(dt4, { left: a15.name || "Profil lokal", sub: (sakZones.find(zone => zone.id === a15.zone)?.name || a15.zone) + " \xB7 Rupiah", click: () => R6("Profil") }), m6.jsxs("label", { children: ["Tema", m6.jsx("select", { value: a15.theme, onChange: (_) => E5((Z5) => {
             Z5.theme = _.target.value;
-          }), children: ["Sistem", "Terang", "Gelap"].map((_) => m6.jsx("option", { children: _ }, _)) })] }), m6.jsx(sakLock2.Settings, { demo: a15.demo }), m6.jsx(q33, { list: Cc2 }), m6.jsx("p", { children: "Data hanya tersimpan di perangkat ini. Simpan salinan di Data & cadangan." }), buildLabel()] });
+          }), children: ["Sistem", "Terang", "Gelap"].map((_) => m6.jsx("option", { children: _ }, _)) })] }), !a15.demo && m6.jsx(cloud.Panel,{openData:()=>ot4("Data & cadangan")}), m6.jsx(sakLock2.Settings, { demo: a15.demo }), m6.jsx(q33, { list: Cc2 }), m6.jsx("p", { children: "Data hanya tersimpan di perangkat ini. Simpan salinan di Data & cadangan." }), buildLabel()] });
         case "Data & cadangan":
-          return a15.demo ? m6.jsx("p", { children: "Cadangan hanya untuk jurnal pribadi. Ketuk Contoh di atas, lalu pilih Ke jurnal pribadi." }) : m6.jsxs(m6.Fragment, { children: [m6.jsx("p", { className: "sakHint", children: "Cadangan baru dilindungi password. File JSON lama tetap bisa dipulihkan." }), m6.jsx("button", { className: "primary", onClick: () => ue4(() => Wp2(a15)), children: "Unduh cadangan" }), m6.jsxs("label", { className: "restoreFile", children: [m6.jsx("span", { children: "Pulihkan dari file cadangan" }), m6.jsx("strong", { children: "Pilih file JSON" }), m6.jsx("input", { type: "file", "aria-label": "Pilih file cadangan JSON", accept: ".json", onChange: (_) => {
+          return a15.demo ? m6.jsx("p", { children: "Cadangan hanya untuk jurnal pribadi. Ketuk Contoh di atas, lalu pilih Ke jurnal pribadi." }) : m6.jsxs(m6.Fragment, { children: [m6.jsx(cloud.Panel,{review:D5}), m6.jsx("p", { className: "sakHint", children: "Cadangan baru dilindungi password. File JSON lama tetap bisa dipulihkan." }), m6.jsx("button", { className: "primary", onClick: () => ue4(() => Wp2(a15)), children: "Unduh cadangan" }), m6.jsxs("label", { className: "restoreFile", children: [m6.jsx("span", { children: "Pulihkan dari file cadangan" }), m6.jsx("strong", { children: "Pilih file JSON" }), m6.jsx("input", { type: "file", "aria-label": "Pilih file cadangan JSON", accept: ".json", onChange: (_) => {
             const Z5 = _.target.files?.[0];
             D5(null), _.target.value = "", Z5 && ue4(async () => {
               D5(await sakReadBackup2(Z5));
@@ -24184,7 +24184,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
             await Wp2(a15, true) && confirm("Pastikan salinan jurnal saat ini sudah tersimpan. Ganti seluruh jurnal?") && (i(await Gu3(a15, S5)), D5(null), J5([]), me3(pe4, fe4), ot4("Ringkasan"));
           }), children: "Cadangkan lalu ganti" }), m6.jsx("button", { onClick: () => D5(null), children: "Batal" })] }), m6.jsx("section", { className: "deleteJournal", children: m6.jsx("button", { className: "minus", onClick: () => {
             prompt("Ketik HAPUS untuk menghapus jurnal lokal secara permanen") === "HAPUS" && ue4(async () => {
-              ba3 && (await Vy2(), await qf3(a15, false)), i(await Gu3(a15, null)), ot4("Ringkasan");
+              ba3 && (await Vy2(), await qf3(a15, false)), await cloud.disconnect(), i(await Gu3(a15, null)), ot4("Ringkasan");
             });
           }, children: "Hapus jurnal lokal" }) })] });
         case "Bantuan":
@@ -24306,7 +24306,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       add("h1", "Detail transaksi", "Periksa jumlah, tanggal dan dompet. Catatan terkait dikelola dari fitur asalnya.", "preview");
     } else switch (page) {
       case "Welcome":
-        button("Mulai catat uang", "Ketuk untuk membuat jurnal pribadi dan mengatur saldo awal.");
+        button(document.querySelector(".welcome .primary")?.textContent || "Lanjut sebagai Tamu", "Ketuk untuk membuat jurnal pribadi dan mengatur saldo awal.");
         button("Coba jurnal contoh", "Jelajahi Sakoo dengan data latihan terpisah.", "end");
         break;
       case "Hidden":
@@ -25069,11 +25069,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       ] })
     ] });
   }
+  const cloud = window.sakooCloud({React:xe5,jsx:m6.jsx,bridge:nativeRequest,archive:z33,passwordDialog:sakPasswordDialog2,readBackup:sakReadBackup2});
   function G33() {
     const [a15, i] = xe5.useState(), [c5, s] = xe5.useState(false);
     return xe5.useEffect(() => {
       Yy2().then(i).catch(() => s(true));
     }, []), xe5.useEffect(() => {
+      cloud.observe(a15);
+    }, [a15]), xe5.useEffect(() => {
       document.documentElement.dataset.theme = a15?.theme || "Sistem";
       nativeRequest("theme",{mode:document.documentElement.dataset.theme});
     }, [a15?.theme]), c5 ? m6.jsxs("main", { children: [m6.jsx("p", { role: "alert", children: "Jurnal tidak bisa dibuka. Data tidak dihapus. Periksa ruang penyimpanan dan izin browser." }), m6.jsx("button", { onClick: () => location.reload(), children: "Coba lagi" })] }) : a15 === void 0 ? m6.jsx("main", { children: "Membuka jurnal\u2026" }) : a15 ? m6.jsx(Y33, { b: a15, save: i }, String(a15.demo)) : m6.jsx(H33, { save: i });

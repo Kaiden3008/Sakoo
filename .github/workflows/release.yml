@@ -17,10 +17,13 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - run: bash tests/archive.sh
       - run: bash ios/build.sh
+        env:
+          GOOGLE_IOS_CLIENT_ID: ${{ vars.GOOGLE_IOS_CLIENT_ID }}
       - name: Validate unsigned package
         run: |
           test -s Payload/Sakoo.app/Web/bundle.js
@@ -31,7 +34,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag="v1.1.4-build.${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}"
+          tag="v1.2.0-build.${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}"
+          mode="Tamu. Login Google memerlukan konfigurasi OAuth dan build ulang."
+          if /usr/libexec/PlistBuddy -c "Print :GoogleClientID" Payload/Sakoo.app/Info.plist >/dev/null 2>&1; then mode="OAuth Google terpasang."; fi
           gh release create "$tag" Sakoo.ipa SHA256SUMS.txt --target "$GITHUB_SHA" --latest \
-            --title "Sakoo 1.1.4 • Build $GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT" \
-            --notes "IPA unsigned untuk iPhone iOS 16+. Gunakan Sideloadly untuk signing. Cadangkan jurnal sebelum memperbarui. Commit $GITHUB_SHA."
+            --title "Sakoo 1.2.0 • Build $GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT" \
+            --notes "$mode IPA unsigned untuk iPhone iOS 16+. Gunakan Sideloadly untuk signing. Cadangkan jurnal sebelum memperbarui. Commit $GITHUB_SHA."

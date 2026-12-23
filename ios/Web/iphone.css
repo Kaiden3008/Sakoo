@@ -253,3 +253,17 @@ main section.allowance:has(>button.daily:only-child){
   border-color:var(--accent);
 }
 :root .restoreFile:active strong{background-color:var(--press)}
+
+main section.cloudPanel:not(.balance){
+  padding:14px;border-radius:20px;display:grid;gap:8px;
+}
+.cloudPanel div{display:grid;gap:8px}
+.cloudPanel small{display:block;color:var(--muted);line-height:1.45}
+.cloudPanel button{width:100%;border-radius:14px;background:var(--bg);padding:12px}
+.cloudPanel [role=status]{color:var(--accent)}
+main.welcome section.cloudPanel:not(.balance){
+  margin:0;background:none;box-shadow:none;padding:0;text-align:center;
+}
+.welcome .cloudPanel button{background:var(--panel);border:1px solid var(--line);color:var(--ink);min-height:48px}
+.welcome .motif{height:clamp(82px,15vh,138px)}
+:root.inWalk .welcome .cloudPanel{display:none}
