@@ -208,6 +208,16 @@ struct NavigationDock: View {
     }
 }
 
+private struct MenuRowStyle: ButtonStyle {
+    @Environment(\.colorScheme) private var scheme
+    func makeBody(configuration: Configuration) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        return configuration.label.padding(.horizontal, 12)
+            .background(sakooAccent(scheme).opacity(configuration.isPressed ? 0.16 : 0), in:shape)
+            .contentShape(shape)
+    }
+}
+
 private struct MoreSheet: View {
     @ObservedObject var model: Journal
     @Environment(\.accessibilityReduceTransparency) private var opaque
@@ -240,11 +250,11 @@ private struct MoreSheet: View {
                                 Text(titles[i]).font(.body.weight(.medium))
                                 Spacer()
                                 Image(systemName:"chevron.right").font(.footnote.bold()).foregroundStyle(.secondary)
-                            }.frame(minHeight:53).contentShape(Rectangle())
-                        }.buttonStyle(.plain)
-                        if i < routes.count-1 { Divider().padding(.leading,40) }
+                            }.frame(minHeight:53)
+                        }.buttonStyle(MenuRowStyle())
+                        if i < routes.count-1 { Divider().padding(.leading,52).padding(.trailing,12) }
                     }
-                }.padding(.horizontal,16).padding(.vertical,4)
+                }.padding(4)
                     .background(Color.primary.opacity(0.045),in:RoundedRectangle(cornerRadius:24))
                     .padding(.horizontal,16)
             }

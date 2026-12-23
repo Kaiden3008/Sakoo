@@ -222,3 +222,34 @@ main section.allowance:has(>button.daily:only-child){
   box-shadow:none;
 }
 :root.inWalk .welcome:has(.tryDemo[aria-describedby=walkText]) .primary{visibility:hidden}
+
+/* Draw interaction feedback on the control itself. Keep separators straight. */
+:root body button.row:not(.ledgerLine .row,.allowance .row),
+:root .tutorial button.lesson,:root .sakTopics section button,
+:root .sakLockSettings>button:not(.primary){
+  border-radius:14px;border-block:0;
+  padding-inline:12px;
+}
+:root .tutorial button.lesson,:root .sakTopics section button,
+:root .sakLockSettings>button:not(.primary),main>button.row{
+  position:relative;
+}
+:is(.tutorial button.lesson+.lesson,.sakTopics section button+button,.sakLockSettings>button+button:not(.primary),main>button.row+button.row)::before{
+  content:"";display:block;height:1px;margin:-1px 0 0;
+  position:absolute;inset:0 12px auto;background:var(--line);pointer-events:none;
+}
+:root body :is(button:not(:disabled),summary):active{transform:none}
+:root body :is(button:not(.primary,.brand,.flow,.tryDemo,[aria-pressed=true],:disabled),summary):active{
+  background-color:var(--press);
+}
+:root body .balance button:active{background-color:#ffffff20}
+:root body :is(.menuBrand,.flow):active{filter:brightness(.85)}
+:root body :is(input:not([type=checkbox],[type=radio],[type=file]),select,textarea):focus,
+:root body :is(button,summary):focus-visible:not([aria-describedby=walkText],[aria-describedby=liveText]),
+:root .restoreFile:focus-within strong{
+  outline:none;box-shadow:inset 0 0 0 2px var(--accent);
+}
+:root body :is(input,select,textarea):not([type=checkbox],[type=radio],[type=file]):active{
+  border-color:var(--accent);
+}
+:root .restoreFile:active strong{background-color:var(--press)}
