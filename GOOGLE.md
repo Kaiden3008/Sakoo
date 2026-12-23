@@ -5,7 +5,7 @@ Mode Tamu bisa langsung dipakai tanpa akun. Google menghubungkan satu akun ke ju
 ## 1. Siapkan iPhone
 
 1. Simpan cadangan lokal terenkripsi lewat **logo Sakoo → Data & cadangan → Unduh cadangan**. Simpan file dan password terpisah. Jangan hapus aplikasi lama.
-2. Unduh [Sakoo.ipa dari rilis terbaru](https://github.com/Kaiden3008/Sakoo/releases/latest) ke Windows. Sign dengan Sideloadly, akun Apple dan pengaturan Bundle ID yang sama. Gunakan kabel data dan percayai komputer jika diminta. Akun Apple gratis biasanya memerlukan signing ulang tiap tujuh hari.
+2. Unduh [Sakoo-v*.ipa dari rilis terbaru](https://github.com/Kaiden3008/Sakoo/releases/latest) ke Windows. Sign dengan Sideloadly, akun Apple dan pengaturan Bundle ID yang sama. Gunakan kabel data dan percayai komputer jika diminta. Akun Apple gratis biasanya memerlukan signing ulang tiap tujuh hari.
 3. Jika belum punya jurnal, pilih **Lewati tur → Lanjut sebagai Tamu → Langsung mulai dengan Rp0**. Untuk jurnal lama langsung buka **logo Sakoo → Pengaturan**. Pada build tanpa OAuth, salin **Bundle ID** di bagian Mode Tamu. Nilai bawaan adalah `app.sakoo.journal`. Pakai nilai aktual yang ditampilkan sesudah signing.
 4. Pastikan akun Google punya ruang Drive dan bisa dipakai sebagai akun penguji. Akun pribadi biasanya lebih mudah karena akun kantor bisa dibatasi administrator.
 
@@ -24,7 +24,7 @@ Mode Tamu bisa langsung dipakai tanpa akun. Google menghubungkan satu akun ke ju
 1. Buka [Settings → Secrets and variables → Actions → Variables](https://github.com/Kaiden3008/Sakoo/settings/variables/actions) dengan akun pemilik repo Sakoo.
 2. Klik **New repository variable**. Isi Name dengan `GOOGLE_IOS_CLIENT_ID` dan Value dengan Client ID lengkap tanpa kutip atau spasi. Klik **Add variable**. Jangan masukkan password atau token. Mengubah variabel saja tidak mengubah IPA yang sudah ada.
 3. Buka [Actions → Sakoo IPA](https://github.com/Kaiden3008/Sakoo/actions/workflows/release.yml) → **Run workflow → main → Run workflow**. Tunggu tanda centang hijau. Build berikutnya otomatis membaca variabel yang sama.
-4. Buka [Releases](https://github.com/Kaiden3008/Sakoo/releases/latest). Cek catatan **OAuth Google terpasang** dan nomor build yang baru. Unduh Sakoo.ipa, lalu install sebagai update melalui Sideloadly dengan pengaturan yang sama. Jika memakai PowerShell, bandingkan hasil `Get-FileHash .\\Sakoo.ipa -Algorithm SHA256` dengan SHA256SUMS.txt sebelum signing.
+4. Buka [Releases](https://github.com/Kaiden3008/Sakoo/releases/latest). Cek catatan **OAuth Google terpasang** dan nomor build yang baru. Unduh Sakoo-v*.ipa, lalu install sebagai update melalui Sideloadly dengan pengaturan yang sama. Jika memakai PowerShell, bandingkan hasil `Get-FileHash .\\Sakoo-v*.ipa -Algorithm SHA256` dengan SHA256SUMS.txt sebelum signing.
 
 ## 4. Hubungkan akun dan uji
 

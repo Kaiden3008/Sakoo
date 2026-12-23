@@ -53,6 +53,9 @@ private struct Cover: View {
                         .accessibilityHidden(true)
                 }
                 Text("Sakoo").font(.system(size: 34, weight: .bold, design: .rounded)).foregroundStyle(.white)
+                if let build = Bundle.main.object(forInfoDictionaryKey:"SakooBuild") as? String {
+                    Text(build).font(.footnote).foregroundStyle(.white.opacity(0.78))
+                }
             }
         }.frame(maxWidth: .infinity,maxHeight: .infinity)
     }

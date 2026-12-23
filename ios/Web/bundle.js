@@ -9837,6 +9837,10 @@ end`;
   }
   // SwiftUI owns the dock. Keep the HTML navigation available to guided tours.
   const installedBuild = document.querySelector('meta[name="sakoo-build"]')?.content;
+  function brandTitle() {
+    return m6.jsxs("span",{className:"brandTitle",children:["Sakoo",
+      installedBuild && m6.jsx("span",{className:"versionTag",children:"v"+installedBuild})]});
+  }
   function buildLabel() {
     return installedBuild && m6.jsx("small", {className:"buildLabel",children:"Sakoo " + installedBuild});
   }
@@ -9871,7 +9875,7 @@ end`;
       "aria-haspopup":"dialog", onClick:showMore,
       onPointerDown:e=>{ startY=e.clientY; e.currentTarget.setPointerCapture(e.pointerId); },
       onPointerUp:e=>{ if (e.clientY-startY>24) { showMore(); } },
-      children:[m6.jsx("img",{alt:"",src:"sakoo-b-192.png",width:32}),"Sakoo",
+      children:[m6.jsx("img",{alt:"",src:"sakoo-b-192.png",width:32}),brandTitle(),
         m6.jsx("svg",{viewBox:"0 0 16 16","aria-hidden":true,children:m6.jsx("path",{d:"M3 6l5 5 5-5",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round"})})]
     });
   }
@@ -23973,7 +23977,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   var L32 = (a15) => Ti3.addListener("localNotificationActionPerformed", a15);
   var B33 = J_2.createRoot(document.getElementById("root"));
   function cd2() {
-    return m6.jsxs("strong", { className: "brand", children: [m6.jsx("img", { alt: "", src: "sakoo-b-192.png", width: "32" }), "Sakoo"] });
+    return m6.jsxs("strong", { className: "brand", children: [m6.jsx("img", { alt: "", src: "sakoo-b-192.png", width: "32" }), brandTitle()] });
   }
   function H33({ save: a15 }) {
     const [i, c5] = xe5.useState(0), [s, o5] = xe5.useState(""), [f5, h5] = xe5.useState({}), [p5, v5] = xe5.useState(false);
@@ -24004,7 +24008,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }, children: [m6.jsxs("small", { children: ["Langkah ", i, " dari 4"] }), m6.jsx("h1", { children: b5[i] }), sakHint2(["", "Pilih zona waktu agar tanggal transaksi sesuai.", "Masukkan uang yang kamu punya sekarang. Dompet lain bisa ditambah nanti.", "Isi jika kamu tahu tanggal gajian atau kiriman berikutnya. Boleh dikosongkan.", "Kalau belum ada tagihan, langsung buka ringkasan."][i]), m6.jsx("div", { className: "stack", children: i === 1 ? m6.jsxs(m6.Fragment, { children: [m6.jsx(Ke5, { name: "name", label: "Nama panggilan (opsional)", value: f5.name, optional: true }), m6.jsx(Ke5, { label: "Zona waktu", name: "zone", options: sakZones, value: f5.zone })] }) : i === 2 ? m6.jsxs(m6.Fragment, { children: [m6.jsx(Ke5, { label: "Nama dompet", name: "wallet", value: f5.wallet || "Tunai" }), m6.jsx(Ke5, { label: "Jenis", name: "type", options: ["Tunai", "Bank", "E-wallet", "Lainnya"], value: f5.type }), m6.jsx(Ke5, { label: "Saldo awal (Rp)", type: "money", name: "a", value: f5.a, optional: true })] }) : i === 3 ? m6.jsxs(m6.Fragment, { children: [m6.jsx(Ke5, { label: "Sumber", name: "source", optional: true, value: f5.source || "Uang kiriman" }), m6.jsx(Ke5, { label: "Estimasi (Rp)", type: "money", optional: true, name: "estimate", value: f5.estimate }), m6.jsx(Ke5, { label: "Tanggal berikutnya", type: "date", name: "next", optional: true, value: f5.next }), m6.jsx(Ke5, { label: "Jadwal", options: ["Bulanan", "Mingguan", "Tidak tetap"], name: "cadence", value: f5.cadence })] }) : m6.jsxs(m6.Fragment, { children: [m6.jsx(Ke5, { name: "title", label: "Nama tagihan", optional: true, value: f5.title || "Sewa kos" }), m6.jsx(Ke5, { name: "bill", type: "money", label: "Nominal (opsional)", optional: true, value: f5.bill }), m6.jsx(Ke5, { name: "due", type: "date", label: "Jatuh tempo", optional: true, value: f5.due }), m6.jsx("p", { children: "Anggaran, tabungan, dan tagihan berulang bisa diatur di Rencana." })] }) }, i), m6.jsx("button", { className: "primary", children: i === 4 ? "Buka ringkasan" : "Lanjut" }), m6.jsx("button", { type: "button", onClick: () => c5(i - 1), children: "Kembali" }), i === 2 && m6.jsx("button", { type: "button", onClick: () => z5(), children: "Simpan dan atur sisanya nanti" }), i === 1 && m6.jsx("button", { type: "button", onClick: () => z5(true), children: "Langsung mulai dengan Rp0" })] }) : m6.jsxs(m6.Fragment, { children: [m6.jsx(SakWalk2, { welcome: true }), m6.jsxs("div", { className: "cover", children: [m6.jsx("div", { className: "motif", "aria-hidden": true, children: [28, 54, 38, 68, 94, 50, 72, 42, 62, 100, 76, 54, 30].map((y5, S5) => m6.jsx("i", { style: { height: y5 + "%" } }, S5)) }), m6.jsxs("h1", { children: ["Uang lebih terarah,", m6.jsx("br", {}), "hari lebih tenang."] }), m6.jsx("p", { children: "Catat pengeluaran dan lihat berapa yang bisa kamu pakai hari ini." })] }), m6.jsx(cloud.Start, { onClick: () => {
       rememberTour2();
       c5(1);
-    }, children: "Mulai catat uang" }), m6.jsx(cloud.Panel,{welcome:true}), m6.jsx("button", { className: "tryDemo", onClick: () => a15(id2()), children: "Coba jurnal contoh" }), m6.jsxs("small", { children: [m6.jsx(mS2, {}), " Data tersimpan di perangkat. Simpan cadangan agar data tetap ada saat aplikasi dihapus.", buildLabel()] })] }), s && m6.jsx("p", { role: "alert", children: s })] });
+    }, children: "Mulai catat uang" }), m6.jsx(cloud.Panel,{welcome:true}), m6.jsx("button", { className: "tryDemo", onClick: () => a15(id2()), children: "Coba jurnal contoh" }), m6.jsxs("small", { children: [m6.jsx(mS2, {}), " Data tersimpan di perangkat. Simpan cadangan agar data tetap ada saat aplikasi dihapus."] })] }), s && m6.jsx("p", { role: "alert", children: s })] });
   }
   var Vu3 = ["Ringkasan", "Riwayat", "Catat", "Rencana", "Lainnya"];
   var Uu3 = ["Anggaran", "Tagihan", "Tabungan", "Siklus uang", "Transaksi rutin"];
@@ -25456,6 +25460,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       logo.width = 68;
       logo.height = 68;
       modal.prepend(logo);
+      if (installedBuild) {
+        const version = document.createElement("small");
+        version.className = "versionTag";
+        version.textContent = "Sakoo v"+installedBuild;
+        logo.after(version);
+      }
       const pin = only(record) ? null : pinField(modal.querySelector("form"), "unlock", "PIN Sakoo");
       async function finish(raw) {
         try {
