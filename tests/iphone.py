@@ -68,6 +68,7 @@ with sync_playwright() as pw:
   p.wait_for_timeout(300)
   result=button.evaluate("""b=>{
    const style=getComputedStyle(b), parent=b.parentElement
+   if(b.matches('.daily') && ['top','bottom','left','right'].some(k=>Math.abs(b.getBoundingClientRect()[k]-parent.getBoundingClientRect()[k])>0.1))throw Error('Card bounds mismatch')
    return [style.backgroundColor,parseFloat(style.borderRadius),
     parseFloat(getComputedStyle(parent).borderRadius),b.offsetWidth,parent.clientWidth]
   }""")
@@ -76,7 +77,7 @@ with sync_playwright() as pw:
   bg,radius,outer,w,box=result
   assert radius==outer-inset and w==box-2*inset and bg!='rgba(0, 0, 0, 0)',result
   return bg
- daily=test_press('button.daily',4)
+ daily=test_press('button.daily',0)
  go(3)
  assert test_press('.hubItem[aria-label="Tagihan"]',5)==daily
  go(0)

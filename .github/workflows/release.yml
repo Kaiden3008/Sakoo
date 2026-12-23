@@ -31,7 +31,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag="v1.1.2-build.${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}"
+          tag="v1.1.3-build.${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}"
           gh release create "$tag" Sakoo.ipa SHA256SUMS.txt --target "$GITHUB_SHA" --latest \
-            --title "Sakoo 1.1.2 • Build $GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT" \
+            --title "Sakoo 1.1.3 • Build $GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT" \
             --notes "IPA unsigned untuk iPhone iOS 16+. Gunakan Sideloadly untuk signing. Cadangkan jurnal sebelum memperbarui. Commit $GITHUB_SHA."

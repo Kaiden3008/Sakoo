@@ -11,7 +11,7 @@ for size in 120 180; do sips -z "$size" "$size" ios/Icon.png --out "$app/Icon$si
 python3 - <<'PY'
 import plistlib,os
 info=dict(CFBundleIdentifier='app.sakoo.journal',CFBundleName='Sakoo',CFBundleExecutable='Sakoo',
- CFBundleShortVersionString='1.1.2',CFBundleVersion=os.getenv('GITHUB_RUN_NUMBER','1'),CFBundlePackageType='APPL',CFBundleDevelopmentRegion='id',
+ CFBundleShortVersionString='1.1.3',CFBundleVersion=os.getenv('GITHUB_RUN_NUMBER','1'),CFBundlePackageType='APPL',CFBundleDevelopmentRegion='id',
  CFBundleSupportedPlatforms=['iPhoneOS'],UIDeviceFamily=[1],MinimumOSVersion='16.0',LSRequiresIPhoneOS=True,
  UILaunchScreen={},UISupportedInterfaceOrientations=['UIInterfaceOrientationPortrait'],
  CFBundleIconFiles=['Icon120.png','Icon180.png'],NSFaceIDUsageDescription='Buka jurnal dan konfirmasi perubahan keamanan Sakoo.',

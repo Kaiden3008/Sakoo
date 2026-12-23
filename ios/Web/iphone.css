@@ -200,3 +200,25 @@ body:has(.walkCard):not(:has(dialog[open])) #root nav:not(:has(button:disabled))
 @media(prefers-reduced-transparency:reduce){
   #root nav::before,#root nav button[data-walk=Catat]{-webkit-backdrop-filter:none;backdrop-filter:none}
 }
+
+/* A standalone schedule action owns the complete card, including its corners. */
+main section.allowance:has(>button.daily:only-child){
+  padding:0;overflow:hidden;
+}
+:root main section.allowance>button.daily:only-child{
+  border-radius:inherit;min-height:60px;padding:16px;transform:none;
+}
+:root main section.allowance>button.daily:only-child:active{
+  background:var(--press);transform:none;
+}
+
+/* Paint the opening spotlight directly on the target to avoid a separate
+   rounded rectangle drifting by a fraction of a pixel on Retina displays. */
+:root.inWalk .welcome button.tryDemo[aria-describedby=walkText]{
+  position:relative;z-index:900;appearance:none;border:0;outline:none;
+  box-shadow:inset 0 0 0 1.5px #fff1cf,0 0 0 200vmax #050609ad;
+}
+:root.inWalk:has(.welcome .tryDemo[aria-describedby=walkText]) .walkFrame{
+  box-shadow:none;
+}
+:root.inWalk .welcome:has(.tryDemo[aria-describedby=walkText]) .primary{visibility:hidden}
