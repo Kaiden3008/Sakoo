@@ -15,3 +15,7 @@ Simpan cadangan terenkripsi sebelum instalasi. Versi publik memakai ID aplikasi 
 Jalankan `bash ios/build.sh` di macOS dengan Xcode 26 atau lebih baru. Folder ios/Web menyertakan aset dan bundle JavaScript siap pakai. Lisensi dependensi ada di ios/Web/licenses.txt.
 
 Push perubahan di ios/ atau workflow ke main untuk membuat rilis otomatis. Alternatifnya pilih Actions → Sakoo IPA → Run workflow. Gunakan alamat tetap dengan akhiran /releases/latest/download/Sakoo.ipa pada URL repo.
+
+## Google dan Drive
+
+[Setup OAuth iOS, backup otomatis, dan pemulihan dari Windows](GOOGLE.md).

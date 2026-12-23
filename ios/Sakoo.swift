@@ -329,7 +329,7 @@ struct Browser: UIViewRepresentable {
         if action == "google" {
             Task { @MainActor in
                 do {
-                    let result = try await drive.run(info,window:webView.window)
+                    let result = try await self.drive.run(info,window:webView.window)
                     replyHandler(result,nil)
                 } catch {
                     replyHandler(["error":error.localizedDescription],nil)
