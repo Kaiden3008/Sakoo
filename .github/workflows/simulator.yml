@@ -1,0 +1,26 @@
+name: Sakoo Simulator
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, qa-iphone]
+    paths: ['ios/**', 'tests/simulator.sh', '.github/workflows/simulator.yml']
+permissions:
+  contents: read
+jobs:
+  iphone:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-26]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: bash tests/simulator.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: preview-${{ matrix.runner }}
+          path: shots/
