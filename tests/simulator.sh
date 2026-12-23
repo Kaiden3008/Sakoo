@@ -18,7 +18,7 @@ sed -e 's/iphoneos/iphonesimulator/g' -e "s/arm64-apple-ios16.0/$arch-apple-ios1
 bash ios/build-sim.sh
 app=Payload/Sakoo.app
 codesign -s - --force "$app"
-for pattern in 'SE|mini|16e|17e' 'Pro Max' 'iPhone [0-9]+$'; do
+for pattern in 'SE|mini|16e|17e' 'Pro$' 'Pro Max' 'iPhone [0-9]+$'; do
   line=$(grep -E "$pattern" available.txt | head -1 || true)
   if [[ -z "$line" ]]; then continue; fi
   read -r os id device <<< "$line"

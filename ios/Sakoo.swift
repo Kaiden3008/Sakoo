@@ -277,6 +277,23 @@ struct Browser: UIViewRepresentable {
     func updateUIView(_ view: WKWebView, context: Context) {}
 }
 
+// Status bar height can change after navigation, e.g. during a call.
+private final class JournalWebView: WKWebView {
+    override func safeAreaInsetsDidChange() {
+        super.safeAreaInsetsDidChange()
+        if window != nil && !isLoading { syncInsets() }
+    }
+
+    func syncInsets() {
+        let insets = window?.safeAreaInsets ?? safeAreaInsets
+        let css = """
+        document.documentElement.style.setProperty('--window-top','\(insets.top)px');
+        document.documentElement.style.setProperty('--window-bottom','\(insets.bottom)px');
+        """
+        evaluateJavaScript(css,completionHandler:nil)
+    }
+}
+
 @MainActor final class Journal: NSObject, ObservableObject, WKScriptMessageHandlerWithReply, WKNavigationDelegate, WKUIDelegate {
     private let drive = Drive()
     @Published var index = -1
@@ -295,12 +312,7 @@ struct Browser: UIViewRepresentable {
         view.evaluateJavaScript("window.sakAuthenticate?.()",completionHandler:nil)
     }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        let insets = webView.window?.safeAreaInsets ?? webView.safeAreaInsets
-        let css = """
-        document.documentElement.style.setProperty('--window-top','\(insets.top)px');
-        document.documentElement.style.setProperty('--window-bottom','\(insets.bottom)px');
-        """
-        webView.evaluateJavaScript(css,completionHandler:nil)
+        (webView as? JournalWebView)?.syncInsets()
         DispatchQueue.main.asyncAfter(deadline:.now()+0.65) {
             self.launching = false
             self.authenticateIfReady()
@@ -310,7 +322,7 @@ struct Browser: UIViewRepresentable {
     lazy var view: WKWebView = {
         let config = WKWebViewConfiguration()
         config.userContentController.addScriptMessageHandler(self, contentWorld: .page, name:"sakoo")
-        let browser = WKWebView(frame:.zero, configuration:config)
+        let browser = JournalWebView(frame:.zero, configuration:config)
         browser.isOpaque = false
         browser.backgroundColor = .clear
         browser.scrollView.showsVerticalScrollIndicator = false

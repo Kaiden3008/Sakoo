@@ -12,6 +12,20 @@
   -webkit-text-size-adjust:100%;
   scroll-padding-block:calc(var(--top-inset) + 12px) calc(var(--bottom-inset) + 88px);
 }
+/* WebKit before iOS 16.2 discards colors computed from color-mix(). */
+@supports not (color:color-mix(in srgb,black,white)){
+  :root {
+    --press:#f4e8d3;
+    --mist:var(--panel);
+    --edge:var(--line);
+    --gleam:#ffffff32;
+    --jade:#53847e;
+  }
+  :root[data-theme=Gelap]{--press:#483e30;--jade:#8dc6c0}
+  @media(prefers-color-scheme:dark){
+    :root[data-theme=Sistem]{--press:#483e30;--jade:#8dc6c0}
+  }
+}
 body {min-height:100dvh}
 main {
   padding:calc(var(--top-inset) + 8px) clamp(14px,4.27vw,24px) calc(var(--bottom-inset) + 92px);
