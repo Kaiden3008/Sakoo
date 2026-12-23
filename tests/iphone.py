@@ -1,4 +1,5 @@
 """Serve ios/Web at localhost:4971. This exercises the WK message contract with a synthetic key."""
+import sys, os
 from playwright.sync_api import sync_playwright
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path='/usr/bin/chromium')
@@ -19,7 +20,7 @@ with sync_playwright() as pw:
   document.documentElement.style.setProperty('--window-bottom','34px')
  })
  """)
- p.goto('http://localhost:4971/index.html')
+ p.goto(os.getenv("SAKOO_TEST_URL","http://localhost:4971/index.html"))
  def click(t):p.get_by_role('button',name=t,exact=True).last.tap()
  def go(i):
   p.evaluate('i=>window.sakTab(i)',i)
@@ -32,6 +33,23 @@ with sync_playwright() as pw:
   for i,v in enumerate(values):d.locator('input').nth(i).fill(v)
   d.locator('.primary').tap()
  p.locator('.walkFrame').wait_for()
+ if "--matrix" in sys.argv:
+  click('Coba jurnal contoh')
+  click('Lewati tur')
+  for w,h,t,bottom in [(375,667,20,0),(375,812,50,34),(390,844,47,34),(393,852,59,34),(402,874,62,34),(414,896,48,34),(430,932,59,34),(440,956,62,34)]:
+   p.set_viewport_size(dict(width=w,height=h))
+   p.evaluate("([t,b])=>{const s=document.documentElement.style;s.setProperty('--window-top',t+'px');s.setProperty('--window-bottom',b+'px')}",[t,bottom])
+   for theme in ['light','dark']:
+    p.emulate_media(color_scheme=theme)
+    for i in [0,1,*range(3,19)]:
+     p.evaluate('i=>{location.hash=String(i);scrollTo(0,0)}',i)
+     p.wait_for_timeout(125)
+     bad=p.evaluate("""()=>[...document.querySelectorAll('main button,main select,main h1,main input')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&(r.left<-.5||r.right>innerWidth+.5||e.scrollWidth>e.clientWidth+2)}).map(e=>[e.tagName,e.className,e.innerText.slice(0,22),e.scrollWidth-e.clientWidth])""")
+     assert not bad,(w,h,theme,i,bad)
+     assert p.evaluate("document.documentElement.scrollWidth<=innerWidth && !!document.querySelector('main h1')"),(w,theme,i)
+   print('done',w,h,flush=True)
+  assert not errors,errors
+  sys.exit(0)
  for width,height in [(320,568),(375,812)]:
   p.set_viewport_size(dict(width=width,height=height))
   p.wait_for_function("""()=>{
