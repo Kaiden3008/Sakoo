@@ -33,6 +33,7 @@ for pattern in 'SE|mini|16e|17e' 'Pro$' 'Pro Max' 'iPhone [0-9]+$'; do
     kill -0 "$pid"
     xcrun simctl io "$id" screenshot "shots/$os-$device-$mode.png"
     xcrun simctl terminate "$id" app.sakoo.journal
+    echo "::notice::Launched $device $os $mode"
   done
   xcrun simctl shutdown "$id"
 done

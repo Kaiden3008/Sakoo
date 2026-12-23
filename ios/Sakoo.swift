@@ -66,7 +66,11 @@ private extension View {
         if opaque {
             background(Color(uiColor: .secondarySystemGroupedBackground), in: shape)
         } else if #available(iOS 26.0, *) {
+            #if compiler(>=6.2)
             glassEffect(interactive ? .regular.interactive() : .regular, in: shape)
+            #else
+            background(.regularMaterial, in: shape)
+            #endif
         } else {
             background(.regularMaterial, in: shape)
                 .overlay(shape.stroke(.white.opacity(0.22), lineWidth: 0.8).allowsHitTesting(false))
@@ -144,7 +148,11 @@ struct NavigationDock: View {
         .clipShape(Capsule())
         .background {
             if #available(iOS 26.0, *) {
+                #if compiler(>=6.2)
                 Capsule().fill(.white.opacity(0.045)).glassEffect(.clear,in:Capsule())
+                #else
+                Capsule().fill(.ultraThinMaterial)
+                #endif
             } else {
                 Capsule().fill(.ultraThinMaterial)
             }
