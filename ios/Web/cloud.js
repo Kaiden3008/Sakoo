@@ -12,7 +12,7 @@ window.sakooCloud = function({React, jsx, bridge, archive, passwordDialog, readB
   }
   function schedule() {
     clearTimeout(timer);
-    if (!latest || locked() || working || !account.auto || latest.rev === account.rev) return;
+    if (!navigator.onLine || !latest || locked() || working || !account.auto || latest.rev === account.rev) return;
     timer = setTimeout(()=>run(()=>send("upload")),failures ? Math.min(300000,15000*2**failures) : 5000);
   }
   async function run(task) {
@@ -34,8 +34,17 @@ window.sakooCloud = function({React, jsx, bridge, archive, passwordDialog, readB
     if(!initialized) refresh();
     else schedule();
   }
-  for (const event of ["online","pageshow","visibilitychange"])
-    window.addEventListener(event,()=>{ if(!locked()) { failures=0; schedule(); } });
+  function resume(){
+    if(locked()) return;
+    failures=0;
+    if(!initialized && !working) refresh();
+    else schedule();
+    notify();
+  }
+  window.addEventListener("offline",()=>{clearTimeout(timer);notify()});
+  window.addEventListener("online",resume);
+  window.addEventListener("pageshow",resume);
+  document.addEventListener("visibilitychange",resume);
   new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:["data-sak-locked"]});
   async function send(op,password) {
     const book=latest;
@@ -92,7 +101,7 @@ window.sakooCloud = function({React, jsx, bridge, archive, passwordDialog, readB
       !welcome && !review && account.email && button("Kelola cadangan Drive",openData),
       review && account.email && !account.drive && button("Izinkan folder Sakoo di Drive",async()=>{account=await request("authorize");}),
       review && account.drive && h("div",[
-        h("small",account.auto?"Backup otomatis aktif. "+(latest?.rev!==account.rev?"Perubahan menunggu unggahan.":"Semua perubahan tersimpan."):"Backup otomatis nonaktif. Password disimpan di Keychain iPhone ini saat diaktifkan. Simpan juga salinannya di tempat aman."),
+        h("small",account.auto?"Backup otomatis aktif. "+(latest?.rev!==account.rev?(navigator.onLine?"Perubahan menunggu unggahan.":"Offline. Backup dilanjutkan saat online."):"Semua perubahan tersimpan."):"Backup otomatis nonaktif. Password disimpan di Keychain iPhone ini saat diaktifkan. Simpan juga salinannya di tempat aman."),
         account.last>0 && h("small","Terakhir berhasil "+new Date(account.last*1000).toLocaleString("id-ID")),
         !account.auto && button("Aktifkan backup otomatis",enable),
         account.auto && button("Cadangkan sekarang",()=>send("upload")),

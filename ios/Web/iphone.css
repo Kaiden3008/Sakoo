@@ -285,3 +285,14 @@ main.welcome section.cloudPanel:not(.balance){
 .brandTitle{display:grid;line-height:1.12;text-align:left;gap:2px}
 .versionTag{display:block;white-space:nowrap;letter-spacing:0;color:var(--muted);font-size:10px;font-weight:500;line-height:1.25}
 .appGate .versionTag{margin:-8px auto 12px;font-size:13px}
+.undoEntry {
+  position:fixed;left:50%;translate:-50% 0;bottom:calc(var(--bottom-inset) + 78px);
+  background:var(--champagne);color:var(--on-champagne);padding:12px 21px;
+  border-radius:30px;z-index:9;box-shadow:0 6px 24px #0003;white-space:nowrap;
+}
+.releaseOptions label {display:flex;align-items:center;gap:12px;min-height:50px}
+.releaseOptions input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--accent)}
+.releaseOptions .row {margin-top:10px}
+@media(prefers-reduced-motion:reduce){.undoEntry{transition:none}}
+dialog :is(input,textarea,select){scroll-margin-block:12px}
+@media(max-width:480px){dialog :is(input:not([type=checkbox],[type=radio],[name=a]),textarea,select){font-size:max(16px,1rem)}}

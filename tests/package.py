@@ -10,6 +10,11 @@ with zipfile.ZipFile("Sakoo.ipa") as ipa:
     assert info["CFBundleIdentifier"] == "app.sakoo.journal"
     label = f"{info['CFBundleShortVersionString']} ({build})"
     assert info["SakooBuild"] == "v"+label
+    if os.getenv("GITHUB_ACTIONS"):
+        client = info["GoogleClientID"]
+        scheme = ".".join(reversed(client.split(".")))
+        assert client.endswith(".apps.googleusercontent.com")
+        assert scheme in info["CFBundleURLTypes"][0]["CFBundleURLSchemes"]
     for path in Path("ios/Web").rglob("*"):
         if not path.is_file():
             continue

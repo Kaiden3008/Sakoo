@@ -23110,10 +23110,18 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       resize();
       viewport?.addEventListener("resize", resize);
       viewport?.addEventListener("scroll", resize);
+      let focusFrame;
+      const followFocus=()=>{
+        cancelAnimationFrame(focusFrame);
+        focusFrame=requestAnimationFrame(resize);
+      };
+      fields.addEventListener("focusin", followFocus);
       fields.addEventListener("toggle", reveal, true);
       return () => {
         viewport?.removeEventListener("resize", resize);
         viewport?.removeEventListener("scroll", resize);
+        cancelAnimationFrame(focusFrame);
+        fields.removeEventListener("focusin", followFocus);
         fields.removeEventListener("toggle", reveal, true);
       };
     }, [enabled]);
@@ -24031,8 +24039,68 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       return m6.jsx(dt4, { left: m6.jsxs(m6.Fragment, { children: [m6.jsx(c5, {}), i] }), click: () => ot4(i) }, i);
     }) });
   }
+  function matchEntry(query,event,category,wallet) {
+    if (!query.trim()) return true;
+    const text=[event.note,event.k,category(event.cat),wallet(event.w),wallet(event.to)].join(" ").toLowerCase();
+    return query.toLowerCase().replace(/rp\.?\s*(?=\d)/g,"").trim().split(/\s+/).every(word=>{
+      const number=word.replace(/[.,]/g,"");
+      return text.includes(word) || (/^\d+$/.test(number) && [event.a,event.fee].some(n=>n!=null && String(n).includes(number)));
+    });
+  }
+  function ReleaseOptions({hide,setHide}) {
+    const [status,setStatus]=xe5.useState("");
+    const [auto,setAuto]=xe5.useState(localStorage.sakUpdates==="1");
+    async function check(){
+      setStatus("Memeriksa…");
+      try {
+        const result=await nativeRequest("updates");
+        if(typeof result.build!=="number") throw Error();
+        setStatus(result.build>result.current?"Versi baru tersedia":"Versi terbaru sudah terpasang");
+      }catch{setStatus("Gagal memeriksa. Coba lagi saat online.")}
+    }
+    return m6.jsxs("section",{className:"releaseOptions",children:[
+      m6.jsx("h2",{children:"Privasi dan pembaruan"}),
+      m6.jsxs("label",{children:[m6.jsx("input",{type:"checkbox",checked:hide,onChange:e=>{
+        localStorage.sakHide=e.target.checked?"1":"0";setHide(e.target.checked)
+      }}),"Sembunyikan jurnal saat dibuka"]}),
+      m6.jsxs("label",{children:[m6.jsx("input",{type:"checkbox",checked:auto,onChange:e=>{
+        localStorage.sakUpdates=e.target.checked?"1":"0";setAuto(e.target.checked);
+        if(e.target.checked)check();
+      }}),"Cek versi saat membuka Sakoo"]}),
+      m6.jsx("small",{children:"Pemeriksaan menghubungi GitHub tanpa mengirim isi jurnal."}),
+      m6.jsx("button",{className:"row",onClick:check,children:"Periksa pembaruan"}),
+      status && m6.jsx("small",{role:"status",children:status}),
+      status==="Versi baru tersedia" && m6.jsx("button",{className:"primary",onClick:()=>nativeRequest("releases"),children:"Buka GitHub Releases"})
+    ]});
+  }
   function Y33({ b: a15, save: i }) {
-    const [c5, s] = xe5.useState(tv2), [o5, f5] = xe5.useState(null), [h5, p5] = xe5.useState(null), [v5, z5] = xe5.useState(""), [b5, y5] = xe5.useState(""), [S5, D5] = xe5.useState(null), [H5, J5] = xe5.useState([]), [K5, ye4] = xe5.useState(false), [, Le3] = xe5.useState(0), fe4 = Cn4(a15), he3 = Ly2(a15), Se4 = Bn3(a15).reverse().sort((_, Z5) => Z5.date.localeCompare(_.date)), pe4 = fe4.slice(0, 8) + "01", [$5, w5] = xe5.useState(pe4), [j5, U5] = xe5.useState(fe4), [I3, F5] = xe5.useState(""), [oe4, Ve3] = xe5.useState(""), [Ne3, X5] = xe5.useState(""), [P5, ce4] = xe5.useState(""), [ee4, Ee4] = xe5.useState(50), [ve4, ze3] = xe5.useState("Bulan ini");
+    const [hide,setHide]=xe5.useState(localStorage.sakHide==="1");
+    const [covered,cover]=xe5.useState(!a15.demo && hide);
+    const [update,setUpdate]=xe5.useState(false);
+    const [undo,setUndo]=xe5.useState(null);
+    const masked=a15.hidden || covered;
+    function saved(next){
+      const changed=next.events.length!==a15.events.length || next.events.some((item,j)=>item.void!==a15.events[j]?.void);
+      setUndo(changed?{before:a15,after:next}:null);
+      if(changed && !next.demo)nativeRequest("feedback").catch(()=>{});
+      i(next);
+    }
+    xe5.useEffect(()=>{
+      const protect=()=>{if(document.hidden){setUndo(null);if(hide&&!a15.demo)cover(true)}};
+      document.addEventListener("visibilitychange",protect);
+      return ()=>document.removeEventListener("visibilitychange",protect);
+    },[hide,a15.demo]);
+    xe5.useEffect(()=>{
+      if(!undo)return;
+      const timer=setTimeout(()=>setUndo(null),12000);
+      return ()=>clearTimeout(timer);
+    },[undo]);
+    xe5.useEffect(()=>{
+      if(!a15.demo && localStorage.sakUpdates==="1")
+        nativeRequest("updates").then(r=>setUpdate(r.build>r.current)).catch(()=>{});
+    },[a15.demo]);
+
+    const [c5, s] = xe5.useState(tv2), [o5, f5] = xe5.useState(null), [h5, p5] = xe5.useState(null), [v5, z5] = xe5.useState(""), [b5, y5] = xe5.useState(""), [S5, D5] = xe5.useState(null), [H5, J5] = xe5.useState([]), [K5, ye4] = xe5.useState(false), [, Le3] = xe5.useState(0), fe4 = Cn4(a15), he3 = Ly2(a15), Se4 = xe5.useMemo(()=>Bn3(a15).reverse().sort((_, Z5) => Z5.date.localeCompare(_.date)),[a15]), pe4 = fe4.slice(0, 8) + "01", [$5, w5] = xe5.useState(pe4), [j5, U5] = xe5.useState(fe4), [I3, F5] = xe5.useState(""), [oe4, Ve3] = xe5.useState(""), [Ne3, X5] = xe5.useState(""), [P5, ce4] = xe5.useState(""), [ee4, Ee4] = xe5.useState(50), [ve4, ze3] = xe5.useState("Bulan ini");
     xe5.useEffect(() => {
       const _ = () => Le3((ea2) => ea2 + 1), Z5 = setInterval(_, 3e4), re2 = () => {
         s(tv2()), z5(""), y5(""), window.scrollTo(0, 0);
@@ -24068,20 +24136,20 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         const Z5 = structuredClone(a15);
         _(Z5), Mi3(Z5);
         for (const re2 of Z5.wallets) if (ya3(Z5, re2.id) < Math.min(0, ya3(a15, re2.id)) && !confirm("Saldo akan negatif. Lanjutkan?")) return;
-        i(a15.demo ? Z5 : await Gu3(a15, Z5)), p5(null), y5("Perubahan tersimpan");
+        saved(a15.demo ? Z5 : await Gu3(a15, Z5)), p5(null), y5("Perubahan tersimpan");
       });
     }
     function R6(_, Z5 = {}) {
       p5(null), f5({ title: _, ...Z5 });
     }
-    const W5 = (_) => a15.cats.find((Z5) => Z5.id === _)?.name || "Semua kategori", ie4 = (_) => a15.wallets.find((Z5) => Z5.id === _)?.name, ne4 = Ft5(fe4, -6), le4 = ve4 === "Bulan ini" ? pe4 : ve4 === "7 hari" ? ne4 : a15.start, V5 = (_, Z5) => Se4.filter((re2) => re2.date >= _ && re2.date <= Z5), q5 = Wf3(V5(le4, fe4)), G5 = (!$5 || !j5 ? [] : V5($5, j5)).filter((_) => (!I3 || _.cat === I3 && Fn4(_) > 0) && (!Ne3 || [_.w, _.to].includes(Ne3)) && (!P5 || _.k === P5) && [_.note, _.k, W5(_.cat), ie4(_.w)].join(" ").toLowerCase().includes(oe4.toLowerCase())), Ue3 = Wf3(G5), Q5 = Oi3($5, j5) + 1;
+    const W5 = (_) => a15.cats.find((Z5) => Z5.id === _)?.name || "Semua kategori", ie4 = (_) => a15.wallets.find((Z5) => Z5.id === _)?.name, ne4 = Ft5(fe4, -6), le4 = ve4 === "Bulan ini" ? pe4 : ve4 === "7 hari" ? ne4 : a15.start, V5 = (_, Z5) => Se4.filter((re2) => re2.date >= _ && re2.date <= Z5), q5 = Wf3(V5(le4, fe4)), G5 = (!$5 || !j5 ? [] : V5($5, j5)).filter((_) => (!I3 || _.cat === I3 && Fn4(_) > 0) && (!Ne3 || [_.w, _.to].includes(Ne3)) && (!P5 || _.k === P5) && matchEntry(oe4,_,W5,ie4)), Ue3 = Wf3(G5), Q5 = Oi3($5, j5) + 1;
     function me3(_, Z5, re2 = "") {
       w5(_), U5(Z5), F5(re2), Ve3(""), X5(""), ce4(""), Ee4(50);
     }
     const ge4 = m6.jsxs(m6.Fragment, { children: [m6.jsx("div", { className: "actions", children: ["7 hari", "Bulan ini", "Siklus", "Semua"].map((_, Z5) => m6.jsx("button", { onClick: () => me3([ne4, pe4, a15.start, Se4.at(-1)?.date || fe4][Z5], fe4), children: _ }, _)) }), m6.jsxs("div", { className: "pair", children: [m6.jsxs("label", { children: ["Dari", m6.jsx("input", { type: "date", value: $5, onChange: (_) => w5(_.target.value) })] }), m6.jsxs("label", { children: ["Sampai", m6.jsx("input", { type: "date", value: j5, onChange: (_) => U5(_.target.value) })] })] }), m6.jsxs("label", { children: ["Kategori belanja", m6.jsxs("select", { value: I3, onChange: (_) => F5(_.target.value), children: [m6.jsx("option", { value: "", children: "Semua transaksi" }), a15.cats.map((_) => m6.jsx("option", { value: _.id, children: _.name }, _.id))] })] }), !$5 || !j5 || Q5 < 1 ? m6.jsx("p", { role: "alert", children: "Periksa rentang tanggal" }) : null] }), je3 = (_, Z5 = false) => _.length ? _.map((re2, Be4) => {
       const lt3 = Gc2(re2), _n2 = re2.to ? uS2 : lt3 < 0 ? kf3 : Af3;
       return m6.jsxs("div", { className: Z5 ? "ledgerLine" : void 0, children: [Z5 && _[Be4 - 1]?.date !== re2.date && m6.jsx("h3", { children: Yt4(re2.date) }), m6.jsx(dt4, { left: m6.jsxs(m6.Fragment, { children: [m6.jsx(_n2, { className: re2.to ? "move" : lt3 < 0 ? "out" : "in" }), re2.note || (["Pengeluaran", "Pemasukan"].includes(re2.k) ? W5(re2.cat) : re2.k)] }), sub: ie4(re2.w) + (re2.to ? " \u2192 " + ie4(re2.to) : " \xB7 " + re2.k) + (Z5 ? "" : " \xB7 " + Yt4(re2.date)), right: m6.jsxs("span", { className: lt3 < 0 && !re2.to ? "minus" : "", children: [re2.to || !lt3 ? "" : lt3 < 0 ? "\u2212" : "+", Ce4(re2.a)] }), click: () => p5(re2) })] }, re2.id);
-    }) : m6.jsx("p", { children: "Belum ada transaksi" }), ae3 = Zy2(a15), ke4 = ae3.filter((_) => !_.off && _.date <= fe4 && _.end >= fe4), Mt2 = ke4.filter((_) => W43(_.amount, _.used).threshold !== "normal"), pt4 = [...he3.pending.filter((_) => _.due <= Ft5(fe4, 7)).map((_) => ({ id: _.key, title: _.name + " \xB7 " + Yt4(_.due), page: "Tagihan" })), ...Mt2.map((_) => ({ id: _.id + (_.used >= _.amount ? "100" : "80"), title: _.name + (_.used >= _.amount ? " mencapai batas" : " mencapai 80%"), page: "Anggaran" })), ...ji3(a15).filter((_) => _.kind !== "Tagihan" && !_.paid && _.due <= fe4).map((_) => ({ id: _.key, title: _.name, page: "Transaksi rutin" }))];
+    }) : m6.jsx("p", { children: "Belum ada transaksi" }), ae3 = Zy2(a15), ke4 = ae3.filter((_) => !_.off && _.date <= fe4 && _.end >= fe4), Mt2 = ke4.filter((_) => W43(_.amount, _.used).threshold !== "normal"), pt4 = [...he3.pending.filter((_) => _.due <= Ft5(fe4, 7)).map((_) => ({ id: _.key, title: _.name + " \xB7 " + Yt4(_.due), page: "Tagihan" })), ...Mt2.map((_) => ({ id: _.id + (_.used >= _.amount ? "100" : "80"), title: _.name + (_.used >= _.amount ? " mencapai 100% atau lebih" : " mencapai 80%"), page: "Anggaran" })), ...ji3(a15).filter((_) => _.kind !== "Tagihan" && !_.paid && _.due <= fe4).map((_) => ({ id: _.key, title: _.name, page: "Transaksi rutin" }))];
     a15.next && a15.next <= fe4 && pt4.push({ id: a15.next, title: "Tinjau uang masuk", page: "Siklus uang" });
     const vt5 = pt4.filter((_) => !a15.read.includes(_.id)), De3 = Se4.some((_) => _.date <= Ft5(fe4, -7)) ? xt5(V5(Ft5(fe4, -7), Ft5(fe4, -1)), Fn4) / 7 : 0, be3 = (_, Z5, re2) => {
       const Be4 = Oi3(_, Z5) + 1;
@@ -24103,7 +24171,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         case "Ringkasan":
           return Tt3;
         case "Riwayat":
-          return m6.jsxs(m6.Fragment, { children: [m6.jsxs("div", { className: "historyTools", children: [m6.jsxs("div", { className: "historyTotals", children: [m6.jsxs("span", { children: [m6.jsx(Af3, {}), " Pemasukan", m6.jsx("strong", { children: Ce4(Ue3.income) })] }), m6.jsxs("span", { children: [m6.jsx(kf3, {}), " Pengeluaran", m6.jsx("strong", { children: Ce4(Ue3.expense) })] })] }), m6.jsxs("div", { className: "lookup", children: [m6.jsx(yS2, { "aria-hidden": "true" }), m6.jsx("input", { type: "search", "aria-label": "Cari transaksi", placeholder: "Cari catatan, kategori, dompet", value: oe4, onChange: (_) => Ve3(_.target.value) })] }), m6.jsxs("details", { children: [m6.jsxs("summary", { children: ["Filter \xB7 ", Yt4($5), " \u2013 ", Yt4(j5)] }), ge4, m6.jsxs("label", { children: ["Dompet", m6.jsxs("select", { value: Ne3, onChange: (_) => X5(_.target.value), children: [m6.jsx("option", { value: "", children: "Semua" }), a15.wallets.map((_) => m6.jsx("option", { value: _.id, children: _.name }, _.id))] })] }), m6.jsxs("label", { children: ["Jenis", m6.jsxs("select", { value: P5, onChange: (_) => ce4(_.target.value), children: [m6.jsx("option", { value: "", children: "Semua" }), [...new Set(Se4.map((_) => _.k))].map((_) => m6.jsx("option", { children: _ }, _))] })] })] }), m6.jsxs("div", { className: "results", children: [m6.jsxs("strong", { children: [G5.length, " transaksi"] }), m6.jsx("button", { onClick: () => me3(Se4.at(-1)?.date || fe4, fe4), children: "Tampilkan semua" })] })] }), je3(G5.slice(0, ee4), true), ee4 < G5.length && m6.jsx("button", { onClick: () => Ee4(ee4 + 50), children: "Muat lagi" })] });
+          return m6.jsxs(m6.Fragment, { children: [m6.jsxs("div", { className: "historyTools", children: [m6.jsxs("div", { className: "historyTotals", children: [m6.jsxs("span", { children: [m6.jsx(Af3, {}), " Pemasukan", m6.jsx("strong", { children: Ce4(Ue3.income) })] }), m6.jsxs("span", { children: [m6.jsx(kf3, {}), " Pengeluaran", m6.jsx("strong", { children: Ce4(Ue3.expense) })] })] }), m6.jsxs("div", { className: "lookup", children: [m6.jsx(yS2, { "aria-hidden": "true" }), m6.jsx("input", { type: "search", "aria-label": "Cari transaksi", placeholder: "Nominal, catatan, kategori, dompet", value: oe4, onChange: (_) => (Ve3(_.target.value),Ee4(50)) })] }), m6.jsxs("details", { children: [m6.jsxs("summary", { children: ["Filter \xB7 ", Yt4($5), " \u2013 ", Yt4(j5)] }), ge4, m6.jsxs("label", { children: ["Dompet", m6.jsxs("select", { value: Ne3, onChange: (_) => X5(_.target.value), children: [m6.jsx("option", { value: "", children: "Semua" }), a15.wallets.map((_) => m6.jsx("option", { value: _.id, children: _.name }, _.id))] })] }), m6.jsxs("label", { children: ["Jenis", m6.jsxs("select", { value: P5, onChange: (_) => ce4(_.target.value), children: [m6.jsx("option", { value: "", children: "Semua" }), [...new Set(Se4.map((_) => _.k))].map((_) => m6.jsx("option", { children: _ }, _))] })] })] }), m6.jsxs("div", { className: "results", children: [m6.jsxs("strong", { children: [G5.length, " transaksi"] }), m6.jsx("button", { onClick: () => me3(Se4.at(-1)?.date || fe4, fe4), children: "Tampilkan semua" })] })] }), je3(G5.slice(0, ee4), true), ee4 < G5.length && m6.jsx("button", { onClick: () => Ee4(ee4 + 50), children: "Muat lagi" })] });
         case "Rencana":
         case "Lainnya": {
           const _ = c5 === "Rencana", Z5 = he3.pending[0], re2 = _ ? [ke4.length ? ke4.length + " anggaran aktif" : "Atur batas belanja", he3.pending.length ? he3.pending.length + " belum dibayar" : "Kelola jatuh tempo", Ce4(he3.reserved) + " disisihkan", "Gaji atau kiriman \xB7 " + a15.cadence, "Atur transaksi berulang"] : ["Lihat saldo dan transfer", "Tren pemasukan dan pengeluaran", "Pantau pinjaman dan pelunasan", "Tampilan, privasi dan cadangan"];
@@ -24177,7 +24245,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         case "Pengaturan":
           return m6.jsxs(m6.Fragment, { children: [m6.jsx(dt4, { left: a15.name || "Profil lokal", sub: (sakZones.find(zone => zone.id === a15.zone)?.name || a15.zone) + " \xB7 Rupiah", click: () => R6("Profil") }), m6.jsxs("label", { children: ["Tema", m6.jsx("select", { value: a15.theme, onChange: (_) => E5((Z5) => {
             Z5.theme = _.target.value;
-          }), children: ["Sistem", "Terang", "Gelap"].map((_) => m6.jsx("option", { children: _ }, _)) })] }), !a15.demo && m6.jsx(cloud.Panel,{openData:()=>ot4("Data & cadangan")}), m6.jsx(sakLock2.Settings, { demo: a15.demo }), m6.jsx(q33, { list: Cc2 }), m6.jsx("p", { children: "Data hanya tersimpan di perangkat ini. Simpan salinan di Data & cadangan." }), buildLabel()] });
+          }), children: ["Sistem", "Terang", "Gelap"].map((_) => m6.jsx("option", { children: _ }, _)) })] }), !a15.demo && m6.jsx(cloud.Panel,{openData:()=>ot4("Data & cadangan")}), m6.jsx(sakLock2.Settings, { demo: a15.demo }), !a15.demo && m6.jsx(ReleaseOptions,{hide,setHide}), m6.jsx(q33, { list: Cc2 }), m6.jsx("p", { children: "Jurnal tersimpan di perangkat ini. Kelola salinan lokal dan Drive di Data & cadangan." }), buildLabel()] });
         case "Data & cadangan":
           return a15.demo ? m6.jsx("p", { children: "Cadangan hanya untuk jurnal pribadi. Ketuk Contoh di atas, lalu pilih Ke jurnal pribadi." }) : m6.jsxs(m6.Fragment, { children: [m6.jsx(cloud.Panel,{review:D5}), m6.jsx("p", { className: "sakHint", children: "Cadangan baru dilindungi password. File JSON lama tetap bisa dipulihkan." }), m6.jsx("button", { className: "primary", onClick: () => ue4(() => Wp2(a15)), children: "Unduh cadangan" }), m6.jsxs("label", { className: "restoreFile", children: [m6.jsx("span", { children: "Pulihkan dari file cadangan" }), m6.jsx("strong", { children: "Pilih file JSON" }), m6.jsx("input", { type: "file", "aria-label": "Pilih file cadangan JSON", accept: ".json", onChange: (_) => {
             const Z5 = _.target.files?.[0];
@@ -24205,19 +24273,24 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     const Sa2 = Uu3.includes(c5) ? "Rencana" : Cc2.includes(c5) ? "Pengaturan" : Zu3.includes(c5) ? "Lainnya" : "Ringkasan", bn = Vu3.includes(c5) ? c5 : Uu3.includes(c5) ? "Rencana" : Zu3.includes(c5) || Cc2.includes(c5) ? "Lainnya" : "Ringkasan";
     return m6.jsxs(m6.Fragment, { children: [m6.jsxs("nav", { children: [m6.jsx(cd2, {}), [...Vu3, ...Uu3, ...Zu3].map((_, Z5) => {
       const re2 = sd2[Qu3.indexOf(_)];
-      return m6.jsxs("button", { "data-walk": _, "aria-current": bn === _ ? "page" : void 0, disabled: a15.hidden, onClick: () => {
+      return m6.jsxs("button", { "data-walk": _, "aria-current": bn === _ ? "page" : void 0, disabled: masked, onClick: () => {
         Z5 === 2 ? R6("Catat") : (_ === "Analitik" ? me3(le4, fe4) : (Z5 === 1 || Z5 === 0) && me3(Se4.at(-1)?.date || fe4, fe4), ot4(_));
       }, children: [m6.jsx(re2, {}), m6.jsx("span", {children:sakLabel2(_)})] }, _);
-    })] }), m6.jsxs("main", { children: [m6.jsxs("header", { className: "top", children: [m6.jsx(brandButton, {hidden:a15.hidden}), a15.demo ? m6.jsxs("details", { className: "demo", children: [m6.jsx("summary", { children: "Contoh \xB7 21 Des" }), m6.jsxs("div", { className: "actions", children: [m6.jsx("button", { onClick: () => ue4(async () => {
+    })] }), m6.jsxs("main", { children: [m6.jsxs("header", { className: "top", children: [m6.jsx(brandButton, {hidden:masked}), a15.demo ? m6.jsxs("details", { className: "demo", children: [m6.jsx("summary", { children: "Contoh \xB7 21 Des" }), m6.jsxs("div", { className: "actions", children: [m6.jsx("button", { onClick: () => ue4(async () => {
       i(await Yy2()), ot4("Ringkasan");
     }), children: "Ke jurnal pribadi" }), m6.jsx("button", { onClick: () => {
       confirm("Ulangi hanya jurnal contoh?") && (i(id2()), ot4("Ringkasan"));
-    }, children: "Reset data contoh" })] })] }) : m6.jsx("small", { children: navigator.onLine ? "Lokal" : "Luring" }), !a15.demo && m6.jsx(sakLock2.Shortcut, {}), m6.jsx("button", { "aria-label": a15.hidden ? "Tampilkan jurnal" : "Sembunyikan jurnal", onClick: () => {
-      D5(null), J5([]), E5((_) => {
+    }, children: "Reset data contoh" })] })] }) : m6.jsx("small", { children: navigator.onLine ? "Lokal" : "Luring" }), !a15.demo && m6.jsx(sakLock2.Shortcut, {}), m6.jsx("button", { "aria-label": masked ? "Tampilkan jurnal" : "Sembunyikan jurnal", onClick: () => {
+      if(covered){cover(false);if(!a15.hidden)return;} D5(null), J5([]), E5((_) => {
         _.hidden = !_.hidden;
       });
-    }, children: a15.hidden ? m6.jsx(dS2, {}) : m6.jsx(hS2, {}) }), !a15.hidden && m6.jsxs("button", { "aria-label": "Pengingat " + vt5.length, onClick: () => ot4("Pengingat"), children: [m6.jsx(rv2, {}), !!vt5.length && m6.jsx("sup", { children: vt5.length })] })] }), v5 && m6.jsx("p", { role: "alert", children: v5 }), b5 && m6.jsx("small", { role: "status", children: b5 }), a15.hidden ? m6.jsxs("header", { children: [m6.jsx("p", { children: "Jurnal disembunyikan. Ketuk ikon mata untuk menampilkan." }), m6.jsx(SakHelp2, { page: "Hidden" })] }) : m6.jsxs(m6.Fragment, { children: [c5 !== "Ringkasan" && m6.jsxs("header", { children: [!Vu3.includes(c5) && m6.jsx("button", { "aria-label": "Kembali", onClick: () => ot4(Sa2), children: m6.jsx(rS2, {}) }), m6.jsx("h1", { children: sakLabel2(c5) }), m6.jsx(SakHelp2, { page: c5, at: ["Tabungan", "Dompet", "Tagihan", "Anggaran"].includes(c5) ? 1 : 0 })] }), sakPage2(c5), Pt4()] })] }), m6.jsx(SakWalk2, { page: c5, leave: i }), o5 && m6.jsx(O33, { b: a15, m: o5, open: f5, save: (_) => {
-      i(_), y5("Tersimpan");
+    }, children: masked ? m6.jsx(dS2, {}) : m6.jsx(hS2, {}) }), !masked && m6.jsxs("button", { "aria-label": "Pengingat " + vt5.length, onClick: () => ot4("Pengingat"), children: [m6.jsx(rv2, {}), !!vt5.length && m6.jsx("sup", { children: vt5.length })] })] }), !masked && undo?.after===a15 && m6.jsx("button",{className:"undoEntry",disabled:K5,onClick:()=>ue4(async()=>{
+        const restored=a15.demo?undo.before:await Gu3(a15,undo.before);
+        setUndo(null);i(restored);y5("Perubahan dibatalkan");
+      }),children:"Urungkan transaksi"}),
+      !masked && update && m6.jsx("button",{className:"row",onClick:()=>nativeRequest("releases"),children:"Versi baru tersedia ↗"}),
+      v5 && m6.jsx("p", { role: "alert", children: v5 }), b5 && m6.jsx("small", { role: "status", children: b5 }), masked ? m6.jsxs("header", { children: [m6.jsx("p", { children: "Jurnal disembunyikan. Ketuk ikon mata untuk menampilkan." }), m6.jsx(SakHelp2, { page: "Hidden" })] }) : m6.jsxs(m6.Fragment, { children: [c5 !== "Ringkasan" && m6.jsxs("header", { children: [!Vu3.includes(c5) && m6.jsx("button", { "aria-label": "Kembali", onClick: () => ot4(Sa2), children: m6.jsx(rS2, {}) }), m6.jsx("h1", { children: sakLabel2(c5) }), m6.jsx(SakHelp2, { page: c5, at: ["Tabungan", "Dompet", "Tagihan", "Anggaran"].includes(c5) ? 1 : 0 })] }), sakPage2(c5), Pt4()] })] }), m6.jsx(SakWalk2, { page: c5, leave: i }), o5 && m6.jsx(O33, { b: a15, m: o5, open: f5, save: (_) => {
+      saved(_), y5("Tersimpan");
     } }), h5 && m6.jsxs($y2, { title: h5.k, close: () => p5(null), children: [m6.jsx("h1", { children: Ce4(h5.a) }), m6.jsx("p", { children: h5.note }), m6.jsxs("p", { children: [Yt4(h5.date), " \xB7 ", W5(h5.cat), " \xB7 ", ie4(h5.w), " ", h5.to && " \u2192 " + ie4(h5.to)] }), !!h5.fee && m6.jsxs("p", { children: ["Biaya ", Ce4(h5.fee)] }), v5 && m6.jsx("p", { role: "alert", children: v5 }), !h5.bill && ["Pengeluaran", "Pemasukan", "Transfer"].includes(h5.k) && !h5.split ? m6.jsxs("div", { className: "stack", children: [m6.jsx("button", { className: "primary", onClick: () => R6("Catat", { entry: h5 }), children: "Ubah" }), m6.jsx("button", { onClick: () => R6("Catat", { entry: h5, copy: true }), children: "Duplikat" }), m6.jsx("button", { className: "minus", onClick: () => {
       confirm("Hapus transaksi ini?") && E5((_) => {
         _.events.find((Z5) => Z5.id === h5.id).void = true;

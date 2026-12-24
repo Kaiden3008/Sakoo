@@ -88,6 +88,7 @@ struct NavigationDock: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var opaque
     @GestureState private var finger: CGFloat?
+    @State private var selectionFeedback = UISelectionFeedbackGenerator()
     private let destinations = [0,1,3]
     private let icons = ["chart.bar.fill","book.closed.fill","calendar"]
     private let labels = ["Ringkasan","Riwayat","Rencana"]
@@ -194,11 +195,14 @@ struct NavigationDock: View {
                         .transition(.scale(scale:0.84).combined(with:.opacity))
                 }
             }
-            .animation(reduceMotion ? nil : .spring(response:0.24,dampingFraction:0.82),value:lifted)
+            .animation(reduceMotion ? nil : .spring(response:0.22,dampingFraction:0.9),value:lifted)
             .contentShape(Rectangle())
             .gesture(scrub(width:w))
             .onChange(of: active) { _ in
-                if finger != nil { UISelectionFeedbackGenerator().selectionChanged() }
+                if finger != nil {
+                    selectionFeedback.selectionChanged()
+                    selectionFeedback.prepare()
+                }
             }
     }
     var body: some View {
@@ -349,7 +353,30 @@ private final class JournalWebView: WKWebView {
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage, replyHandler: @escaping (Any?, String?)->Void) {
         guard message.frameInfo.isMainFrame, message.frameInfo.request.url?.isFileURL == true,
               let info = message.body as? [String:Any], let action = info["action"] as? String else {replyHandler(false,nil);return}
-        if action == "google" {
+        if action == "feedback" {
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            replyHandler(true,nil)
+        } else if action == "releases" {
+            UIApplication.shared.open(URL(string:"https://github.com/Kaiden3008/Sakoo/releases/latest")!)
+            replyHandler(true,nil)
+        } else if action == "updates" {
+            Task { @MainActor in
+                do {
+                    let url = URL(string:"https://api.github.com/repos/Kaiden3008/Sakoo/releases/latest")!
+                    var request = URLRequest(url:url, timeoutInterval:10)
+                    request.httpShouldHandleCookies = false
+                    let (data, response) = try await URLSession.shared.data(for:request)
+                    guard (response as? HTTPURLResponse)?.statusCode == 200,
+                          let release = try JSONSerialization.jsonObject(with:data) as? [String:Any],
+                          let tag = release["tag_name"] as? String,
+                          tag.contains("-build."),
+                          let number = Int(tag.components(separatedBy:"-build.").last?.components(separatedBy:".").first ?? ""),
+                          let current = Bundle.main.object(forInfoDictionaryKey:"CFBundleVersion") as? String
+                    else { replyHandler(false,nil); return }
+                    replyHandler(["build":number,"current":Int(current) ?? 0],nil)
+                } catch { replyHandler(false,nil) }
+            }
+        } else if action == "google" {
             Task { @MainActor in
                 do {
                     let result = try await self.drive.run(info,window:self.view.window)

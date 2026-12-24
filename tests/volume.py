@@ -1,0 +1,28 @@
+"""Exercise the packaged journal engine in Chromium. Serve ios/Web at localhost:4971."""
+import os
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path='/usr/bin/chromium')
+ p=b.new_page()
+ source=Path("ios/Web/bundle.js").read_text().replace("  function id2() {","""
+  window.volumeTest=async n=>{
+    const book=Ry2(false);
+    const first=un3(book,'Pengeluaran',1000);
+    book.events=Array.from({length:n},()=>({...first,id:$t5()}));
+    const start=performance.now();
+    const valid=Mi3(book);
+    const total=Ly2(valid).total;
+    const data=await z33(valid);
+    const restored=await w32(data);
+    if(total!==-1000*n || restored.events.length!==n || Ly2(restored).total!==total)throw Error("Totals");
+    if(W43(100,79).threshold!=='normal'||W43(100,80).threshold!=='warning'||W43(100,100).threshold!=='reached')throw Error("Budget");
+    let rejected=false;
+    try{await w32(data.replace("1000","9999"))}catch{rejected=true}
+    if(!rejected)throw Error("Corrupt archive");
+    return [n,data.length,Math.round(performance.now()-start)];
+  };
+  function id2() {""")
+ p.route("**/bundle.js",lambda route:route.fulfill(body=source,content_type="text/javascript"))
+ p.goto(os.getenv("SAKOO_TEST_URL","http://localhost:4971"))
+ for count in (10000,50000):print(p.evaluate("n=>volumeTest(n)",count))

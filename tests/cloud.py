@@ -11,7 +11,7 @@ with sync_playwright() as pw:
     let status={configured:true}, offline=false
     window.ops=[];window.file=null
     window.webkit={messageHandlers:{sakoo:{postMessage:async msg=>{
-      if(msg.action==='share')window.file=atob(msg.data); if(msg.action!=='google')return true
+      if(msg.action==='updates')return {build:13,current:12}; if(msg.action==='share')window.file=atob(msg.data); if(msg.action!=='google')return true
       ops.push(msg.op)
       switch(msg.op){
         case 'login':status.email='test@example.invalid';break
@@ -46,9 +46,27 @@ with sync_playwright() as pw:
     click("Lihat cadangan Drive")
     p.get_by_text("Belum ada cadangan di akun ini.").wait_for()
     go(0)
+    p.context.set_offline(True)
     click('Uang masuk')
     p.locator('dialog [name=a]').fill('12000')
     p.locator('dialog .primary').tap()
+    click('Urungkan transaksi')
+    p.get_by_text("Perubahan dibatalkan",exact=True).wait_for()
+    assert '12.000' not in p.locator('.balance').inner_text()
+    click('Uang masuk')
+    p.locator('dialog [name=a]').fill('12000')
+    p.locator('dialog .primary').tap()
+    go(1)
+    p.locator('input[type=search]').fill('Rp12.000')
+    assert '12.000' in p.locator('.historyTotals').inner_text()
+    p.locator(".ledgerLine button").first.tap()
+    click("Hapus")
+    p.locator(".ledgerLine button").first.wait_for(state="detached")
+    click("Urungkan transaksi")
+    p.locator(".ledgerLine button").first.wait_for()
+    p.wait_for_timeout(5200)
+    assert not p.evaluate("ops.includes('upload')")
+    p.context.set_offline(False)
     p.wait_for_function("()=>ops.includes('upload')")
     go(15)
     click('Unduh cadangan')
@@ -69,5 +87,13 @@ with sync_playwright() as pw:
     p.get_by_text('Mode Tamu',exact=True).wait_for()
     go(0)
     assert '12.000' in p.locator('.balance').inner_text()
+    go(13)
+    click("Periksa pembaruan")
+    p.get_by_text("Versi baru tersedia",exact=True).wait_for()
+    p.locator(".releaseOptions input").first.check()
+    p.reload()
+    click("Tampilkan jurnal")
+    go(0)
+    p.locator('.balance').wait_for()
     assert not errors,errors
     print(p.evaluate('ops'))
