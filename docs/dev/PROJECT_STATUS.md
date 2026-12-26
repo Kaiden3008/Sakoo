@@ -1,10 +1,12 @@
 # Status Sakoo
 
-**Baseline publik** — [v1.2.2 Build 12.1](https://github.com/Kaiden3008/Sakoo/releases/tag/v1.2.2-build.12.1), commit `62524d9`, label aplikasi `v1.2.2 (12)`, Bundle ID bawaan `app.sakoo.journal`. Perubahan pemeliharaan setelahnya belum masuk IPA publik. Lihat [CHANGELOG](CHANGELOG.md).
+**Baseline publik** — [v1.2.2 Build 12.1](https://github.com/Kaiden3008/Sakoo/releases/tag/v1.2.2-build.12.1), commit `62524d9`, label aplikasi `v1.2.2 (12)`, Bundle ID bawaan `app.sakoo.journal`. Perubahan pemeliharaan setelahnya belum masuk IPA publik. Lihat [CHANGELOG](../../CHANGELOG.md).
 
 **Cakupan** — Jurnal iPhone, ekspor, tur, kunci aplikasi, login Google dan backup opsional tersedia. Situs GitHub Pages berasal dari main, folder docs. Belum ada aplikasi Android di repo. Tidak ada migrasi database atau perubahan desain pada pemeliharaan ini.
 
 ## Bukti pengujian
+
+- Penataan dokumentasi di `docs/dev/` — tautan Markdown lokal dan nama kedua workflow pada badge README telah diperiksa. Tes aplikasi tidak dijalankan untuk perubahan dokumentasi ini.
 
 - Commit pemeliharaan `90190a7` — [CI macOS](https://github.com/Kaiden3008/Sakoo/actions/runs/51894476211) lulus untuk kompatibilitas arsip Swift/WebCrypto, kompilasi Swift, build dan verifikasi paket. Publikasi dilewati. GitHub Pages berhasil dibangun.
 - [Simulator setelah pemeliharaan](https://github.com/Kaiden3008/Sakoo/actions/runs/51894476191) lulus untuk layar awal di iOS 26.2 (iPhone SE generasi ketiga, 17 Pro Max) dan iOS 26.5 (17e, 17 Pro Max), terang dan gelap. Pemeriksaan otomatis memeriksa tombol jurnal contoh dan lebar dokumen. iOS 16–18, alur penuh serta biometrik fisik belum diverifikasi.
@@ -33,4 +35,4 @@
 
 - Alur Google dan pencadangan pernah dicoba pemilik pada Build 11. Konfirmasi ulang pada perangkat setelah build baru, termasuk Bundle ID setelah signing, keadaan token, Face ID dan pemulihan. Jangan mengganti jurnal aktif untuk tes.
 - Kode React tersedia sebagai bundle siap pakai. Perubahan manual rentan tertimpa. Hindari regenerasi tanpa sumber yang setara.
-- Baca [ROADMAP](ROADMAP.md) sebelum menentukan prioritas. Untuk pekerjaan rilis ikuti [AGENTS](AGENTS.md) dan [README](README.md).
+- Baca [ROADMAP](ROADMAP.md) sebelum menentukan prioritas. Untuk pekerjaan rilis ikuti [AGENTS](../../AGENTS.md) dan [README](../../README.md).
