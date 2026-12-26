@@ -1,9 +1,10 @@
 """Exercise the packaged journal engine in Chromium. Serve ios/Web at localhost:4971."""
-import os
 from pathlib import Path
+import os
+import shutil
 from playwright.sync_api import sync_playwright
 with sync_playwright() as pw:
- b=pw.chromium.launch(executable_path='/usr/bin/chromium')
+ b=pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH") or shutil.which("chromium"))
  p=b.new_page()
  source=Path("ios/Web/bundle.js").read_text().replace("  function id2() {","""
   window.volumeTest=async n=>{

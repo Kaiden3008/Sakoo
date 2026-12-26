@@ -1,8 +1,10 @@
 """Serve ios/Web at localhost:4971. This exercises the WK message contract with a synthetic key."""
-import sys, os
+import sys
+import os
+import shutil
 from playwright.sync_api import sync_playwright
 with sync_playwright() as pw:
- b=pw.chromium.launch(executable_path='/usr/bin/chromium')
+ b=pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH") or shutil.which("chromium"))
  p=b.new_page(viewport=dict(width=375,height=812),has_touch=True,is_mobile=True)
  p.set_default_timeout(6500)
  errors=[]
@@ -113,7 +115,6 @@ with sync_playwright() as pw:
    }""")
   check_clear()
   if width==375:
-   p.screenshot(path='/tmp/iphone-transfer.png')
    p.locator('dialog input[name=note]').focus()
    p.set_viewport_size(dict(width=width,height=480))
    check_clear()
@@ -156,8 +157,6 @@ with sync_playwright() as pw:
   p.set_viewport_size(dict(width=width,height=height))
   for i in [0,1,3,10,11,12,13,15,16]:
    go(i)
-   if i in (0,3) and width==375:
-    p.screenshot(path=f'/tmp/iphone-{i}.png')
    assert p.evaluate("document.querySelector('.menuBrand').getBoundingClientRect().top>=50")
   print('layout OK',width,flush=True)
  go(13)
