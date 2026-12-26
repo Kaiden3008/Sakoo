@@ -14,14 +14,22 @@ with sync_playwright() as pw:
     const start=performance.now();
     const valid=Mi3(book);
     const total=Ly2(valid).total;
+    const validated=performance.now();
+    const matches=Bn3(valid).filter(e=>matchEntry("Rp1.000",e,()=>"",()=>""));
+    const searched=performance.now();
+    if(matches.length!==n)throw Error("Search");
     const data=await z33(valid);
+    const archived=performance.now();
     const restored=await w32(data);
+    const read=performance.now();
     if(total!==-1000*n || restored.events.length!==n || Ly2(restored).total!==total)throw Error("Totals");
     if(W43(100,79).threshold!=='normal'||W43(100,80).threshold!=='warning'||W43(100,100).threshold!=='reached')throw Error("Budget");
     let rejected=false;
     try{await w32(data.replace("1000","9999"))}catch{rejected=true}
     if(!rejected)throw Error("Corrupt archive");
-    return [n,data.length,Math.round(performance.now()-start)];
+    return {n,bytes:new Blob([data]).size,balance:total,
+      validateBalanceMs:Math.round(validated-start),searchMs:Math.round(searched-validated),
+      archiveMs:Math.round(archived-searched),restoreMs:Math.round(read-archived)};
   };
   function id2() {""")
  p.route("**/bundle.js",lambda route:route.fulfill(body=source,content_type="text/javascript"))

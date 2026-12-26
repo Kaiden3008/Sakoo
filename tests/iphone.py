@@ -1,5 +1,6 @@
 """Serve ios/Web at localhost:4971. This exercises the WK message contract with a synthetic key."""
 import sys
+import subprocess
 import os
 import shutil
 from playwright.sync_api import sync_playwright
@@ -22,6 +23,11 @@ with sync_playwright() as pw:
   document.documentElement.style.setProperty('--window-bottom','34px')
  })
  """)
+ # Only cloud.js differs in Web since Build 12. Keep the origin and IndexedDB.
+ upgrade = "--upgrade" in sys.argv
+ if upgrade:
+  old=subprocess.check_output(["git","show","62524d9:ios/Web/cloud.js"])
+  p.route("**/cloud.js",lambda route:route.fulfill(body=old,content_type="text/javascript"))
  p.goto(os.getenv("SAKOO_TEST_URL","http://localhost:4971/index.html"))
  def click(t):p.get_by_role('button',name=t,exact=True).last.tap()
  def go(i):
@@ -101,26 +107,41 @@ with sync_playwright() as pw:
  go(3)
  assert test_press('.hubItem[aria-label="Tagihan"]',5)==daily
  go(0)
- for width,height,theme in [(320,568,'light'),(375,812,'dark'),(390,844,'light')]:
-  p.emulate_media(color_scheme=theme)
-  p.set_viewport_size(dict(width=width,height=height))
-  click('Transfer')
-  p.locator('dialog summary').tap()
-  def check_clear():
-   p.wait_for_function("""()=>{
-    const box=s=>document.querySelector('dialog '+s).getBoundingClientRect()
-    const fields=box('.entryFields'), save=box('form .primary')
-    return box('[name=date]').top>=fields.top && box('[name=note]').bottom<=fields.bottom
-     && fields.bottom+6<=save.top && save.bottom<=innerHeight-33
-   }""")
-  check_clear()
-  if width==375:
-   p.locator('dialog input[name=note]').focus()
-   p.set_viewport_size(dict(width=width,height=480))
-   check_clear()
+ for width,height,top,bottom,keyboard in [(320,568,20,0,216),(375,812,50,34,332),(390,844,59,34,336)]:
+  for theme in ['light','dark']:
+   p.emulate_media(color_scheme=theme)
    p.set_viewport_size(dict(width=width,height=height))
-  p.keyboard.press('Escape')
-  p.locator('dialog').wait_for(state='detached')
+   p.evaluate("""([top,bottom])=>{
+    const style=document.documentElement.style
+    style.setProperty('--window-top',top+'px')
+    style.setProperty('--window-bottom',bottom+'px')
+   }""",[top,bottom])
+   click('Transfer')
+   p.locator('dialog summary').tap()
+   note=p.locator('dialog input[name=note]')
+   note.focus()
+   # Simulate a keyboard reducing the visual viewport only.
+   for inset in [0,keyboard,0]:
+    p.evaluate("""inset=>{
+     const v=visualViewport
+     if(inset) Object.defineProperty(v,'height',{configurable:true,value:innerHeight-inset})
+     else delete v.height
+     v.dispatchEvent(new Event('resize'))
+    }""",inset)
+    p.wait_for_function("""([top,bottom,inset])=>{
+     const dialog=document.querySelector('dialog[open]')
+     const save=dialog.querySelector('form .primary'), r=save.getBoundingClientRect()
+     const fields=dialog.querySelector('.entryFields').getBoundingClientRect()
+     const note=dialog.querySelector('[name=note]'), n=note.getBoundingClientRect()
+     return note===document.activeElement && dialog.getBoundingClientRect().top>=top-1
+      && (inset || dialog.querySelector("[name=date]").getBoundingClientRect().top>=fields.top-1)
+      && n.top>=fields.top-1 && n.bottom<=fields.bottom+1 && fields.bottom+6<=r.top
+      && r.bottom<=innerHeight-Math.max(inset,bottom)+1 && r.left>=0 && r.right<=innerWidth
+      && save.textContent.startsWith('Simpan')
+      && save.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+    }""",arg=[top,bottom,inset])
+   p.keyboard.press('Escape')
+   p.locator('dialog').wait_for(state='detached')
  print('Tour, pressed cards, transfer fields and submit clearance OK')
  go(13)
  for city,zone in [('Makassar','WITA'),('Jayapura','WIT'),('Jakarta','WIB')]:
@@ -163,6 +184,7 @@ with sync_playwright() as pw:
  click('Pakai Face ID saja')
  click('Buat Face ID')
  click('Verifikasi Face ID')
+ recovery=p.locator('.recoveryCode').inner_text()
  p.locator('[name=saved]').check()
  submit()
  done()
@@ -184,6 +206,35 @@ with sync_playwright() as pw:
  click('Tambahkan PIN')
  submit('853209','853209')
  done()
+ if upgrade:
+  assert p.evaluate("performance.getEntriesByType('resource').some(r=>r.name.endsWith('/cloud.js'))")
+  p.unroute("**/cloud.js")
+ p.reload()
+ p.locator('.appGate').wait_for()
+ submit('853209')
+ done()
+ p.locator('main').wait_for()
+ go(0)
+ p.locator('.balance').wait_for()
+ assert '5.000.000' in p.locator('.balance').inner_text()
+ click('Kunci Sakoo')
+ click('Lupa PIN?')
+ submit(recovery)
+ p.locator('[name=nextPin]').wait_for()
+ submit('629305','629305')
+ assert p.locator('.recoveryCode').inner_text()!=recovery
+ p.locator('[name=saved]').check()
+ submit()
+ done()
+ p.reload()
+ p.locator('.appGate').wait_for()
+ submit('629305')
+ done()
+ p.locator('html.nativeBar main').wait_for()
+ go(1)
+ p.locator('.ledgerLine').nth(1).wait_for()
+ assert p.locator('.ledgerLine').count()==2  # Saldo awal + pemasukan
+ print('PIN, recovery and replacement PIN OK, Build 12 upgrade:',upgrade)
  p.reload()
  p.locator('.appGate').wait_for()
  p.evaluate('window.sakAuthenticate()')
