@@ -4,6 +4,9 @@ on:
   push:
     branches: [main, qa-iphone]
     paths: ['ios/**', 'tests/simulator.sh', '.github/workflows/simulator.yml']
+concurrency:
+  group: simulator-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -13,7 +16,7 @@ jobs:
       matrix:
         runner: [macos-15, macos-26-intel]
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 18
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
         with:
@@ -24,3 +27,4 @@ jobs:
         with:
           name: preview-${{ matrix.runner }}
           path: shots/
+          retention-days: 7

@@ -8,3 +8,23 @@ Payload/
 *.sqlite*
 *.json
 .DS_Store
+
+# Local Apple tooling, diagnostics and simulator captures
+DerivedData/
+*.xcuserstate
+*.xcarchive/
+*.log
+*.pem
+*.cer
+*.pfx
+/shots/
+/ios/build-sim.sh
+/available.txt
+/devices.txt
+/SHA256SUMS.txt
+
+# Local Python checks
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/

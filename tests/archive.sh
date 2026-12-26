@@ -2,6 +2,7 @@
 # Test the iOS archive writer against the WebCrypto reader on the macOS runner.
 set -euo pipefail
 dir=$(mktemp -d)
+trap 'rm -rf "$dir"' EXIT
 cp ios/Drive.swift "$dir/test.swift"
 cat >> "$dir/test.swift" <<'SWIFT'
 let sample = try sealArchive("Jurnal uji ☀",password:"uji-arsip-1234")

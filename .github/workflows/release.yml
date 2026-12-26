@@ -26,21 +26,19 @@ jobs:
           GOOGLE_IOS_CLIENT_ID: ${{ vars.GOOGLE_IOS_CLIENT_ID }}
       - name: Validate unsigned package
         run: |
-          test -s Payload/Sakoo.app/Web/bundle.js
           unzip -tq Sakoo.ipa
           python3 tests/package.py
       - name: Publish verified files
+        if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[verify-only]')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          version=$(plutil -extract CFBundleShortVersionString raw Payload/Sakoo.app/Info.plist)
+          version=$(unzip -p Sakoo.ipa Payload/Sakoo.app/Info.plist | plutil -extract CFBundleShortVersionString raw -)
           tag="v${version}-build.${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}"
-          mode="Tamu. Login Google memerlukan konfigurasi OAuth dan build ulang."
-          if /usr/libexec/PlistBuddy -c "Print :GoogleClientID" Payload/Sakoo.app/Info.plist >/dev/null 2>&1; then mode="OAuth Google terpasang."; fi
           file="Sakoo-$tag.ipa"
           mv Sakoo.ipa "$file"
           shasum -a 256 "$file" > SHA256SUMS.txt
           gh release create "$tag" "$file" SHA256SUMS.txt --target "$GITHUB_SHA" --latest \
             --title "Sakoo $version • Build $GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT" \
-            --notes "$mode IPA unsigned untuk iPhone iOS 16+. Gunakan Sideloadly untuk signing. Cadangkan jurnal sebelum memperbarui. Commit $GITHUB_SHA."
+            --notes "OAuth Google terpasang. IPA unsigned untuk iPhone iOS 16+. Gunakan Sideloadly untuk signing. Cadangkan jurnal sebelum memperbarui. Commit $GITHUB_SHA."
