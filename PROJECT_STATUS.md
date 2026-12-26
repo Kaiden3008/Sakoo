@@ -15,6 +15,20 @@
 - Tes browser memakai data sintetis dan jembatan native tiruan. Matriks memeriksa lebar halaman serta kontrol di 18 rute × 8 ukuran × 2 tema. Tes volume memeriksa validasi, hitung saldo dan pemulihan arsip JSON. Tidak mengukur FPS, memori atau waktu respons iPhone.
 - Lingkungan Linux tidak menyediakan Xcode. Tidak ada konfigurasi linter atau proyek TypeScript. Swift diperiksa melalui kompilasi di macOS.
 
+### Pengujian pra-rilis pada basis `fc54620`
+
+- Chromium Linux, data sintetis. Jalankan dari root dengan server lokal `python -m http.server 4971 --bind 127.0.0.1 --directory ios/Web`. Gunakan `python tests/iphone.py --upgrade` jika riwayat Build 12 tersedia, lalu `python tests/cloud.py` dan `python tests/volume.py`. Runner biasa tetap bisa dipakai tanpa riwayat Git.
+- Form Transfer lulus pada 320×568, 375×812 dan 390×844 dalam tema terang dan gelap. Tes menyuntikkan inset dan mengecilkan visual viewport saat kolom catatan fokus. Batas atas dialog, kolom catatan, posisi dan titik sentuh tengah tombol Simpan diperiksa sebelum, selama dan sesudah simulasi keyboard.
+- `--upgrade` lulus dengan IndexedDB yang sama. Tes memuat `cloud.js` Build 12 (satu-satunya file Web yang berubah), membuat jurnal dan kunci, lalu memuat versi kini. Pembatalan dan percobaan ulang biometrik tiruan diuji sebelum pergantian. PIN lama, pemulihan dengan kode, rotasi kode, PIN baru dan akses biometrik tiruan lulus setelahnya. Saldo Rp5.000.000 dan dua catatan termasuk saldo awal tetap terbaca. Lingkungan ini tidak memiliki Xcode. Pemasangan IPA, Keychain dan keyboard iOS belum diuji.
+- Akun dan Drive tiruan lulus untuk login, izin, antrean offline, unggahan setelah tersambung, penolakan password salah, pemulihan dan logout. File unduhan tiruan berasal dari ekspor lokal terenkripsi WebCrypto. Arsip berisi saldo awal Rp0 dan satu pemasukan Rp12.000. Setelah penambahan Rp3.000, pemulihan mengembalikan Rp15.000 menjadi Rp12.000 dan tiga catatan menjadi dua, termasuk saldo awal. Hasil bertahan setelah muat ulang.
+- Bundle jurnal dan penulis arsip Swift identik dengan Build 12 (`62524d9`). Tes ini memakai arsip sintetis yang baru dibuat. Arsip dari IPA lama dan OAuth Google sesungguhnya masih perlu diuji di iPhone.
+- Satu pengukuran `volume.py` dalam milidetik, tanpa render UI. Pencarian nominal mencocokkan seluruh transaksi. Jumlah dan saldo sesudah pemulihan JSON sama dengan sumber, arsip yang diubah ditolak.
+
+| Transaksi | Saldo | Validasi dan saldo | Pencarian | Pembuatan JSON | Pembacaan kembali |
+|---|---:|---:|---:|---:|---:|
+| 10.000 | −Rp10.000.000 | 554 | 35 | 145 | 539 |
+| 50.000 | −Rp50.000.000 | 1.154 | 66 | 396 | 1.055 |
+
 ## Hal yang perlu diperhatikan
 
 - Alur Google dan pencadangan pernah dicoba pemilik pada Build 11. Konfirmasi ulang pada perangkat setelah build baru, termasuk Bundle ID setelah signing, keadaan token, Face ID dan pemulihan. Jangan mengganti jurnal aktif untuk tes.
