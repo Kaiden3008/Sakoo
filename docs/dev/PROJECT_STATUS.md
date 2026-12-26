@@ -1,6 +1,6 @@
 # Status Sakoo
 
-**Baseline publik** — [v1.2.2 Build 12.1](https://github.com/Kaiden3008/Sakoo/releases/tag/v1.2.2-build.12.1), commit `62524d9`, label aplikasi `v1.2.2 (12)`, Bundle ID bawaan `app.sakoo.journal`. Perubahan pemeliharaan setelahnya belum masuk IPA publik. Lihat [CHANGELOG](CHANGELOG.md).
+**Baseline publik** — [v1.2.2 Build 12.1](https://github.com/Kaiden3008/Sakoo/releases/tag/v1.2.2-build.12.1), commit `62524d9`, label aplikasi `v1.2.2 (12)`, Bundle ID bawaan `app.sakoo.journal`. Perubahan pemeliharaan setelahnya belum masuk IPA publik. Lihat [CHANGELOG](../../CHANGELOG.md).
 
 **Cakupan** — Jurnal iPhone, ekspor, tur, kunci aplikasi, login Google dan backup opsional tersedia. Situs GitHub Pages berasal dari main, folder docs. Belum ada aplikasi Android di repo. Tidak ada migrasi database atau perubahan desain pada pemeliharaan ini.
 
