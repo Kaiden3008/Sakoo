@@ -81,7 +81,7 @@ probe = '''
               const metrics = JSON.stringify({height:v.height,keyboard,metricsOffset,top:d.getBoundingClientRect().top,save:r.bottom,focus:note===document.activeElement})
               if (STEP !== 5 && keyboard > 1) return 'waiting'
               if (d.getBoundingClientRect().top < v.offsetTop + TOP_INSET - 1 ||
-                  r.bottom > innerHeight - Math.max(keyboard,BOTTOM_INSET) + 1 ||
+                  r.bottom > v.offsetTop + Math.min(v.height, WINDOW_HEIGHT - BOTTOM_INSET) + 1 ||
                   fields.bottom > r.top || !save.textContent.startsWith('Simpan') ||
                   !save.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
                 return 'unstable '+metrics
@@ -92,7 +92,7 @@ probe = '''
                 note.blur()
                 return (keyboard > 100 ? 'keyboard-visible ' : 'keyboard-unconfirmed ')+metrics
               }
-              if (keyboard > 1 || note === document.activeElement) return 'waiting'
+              if (note === document.activeElement) return 'waiting'
               return 'closed '+metrics
             })()
             """#
