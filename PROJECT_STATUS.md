@@ -6,6 +6,23 @@
 
 ## Bukti pengujian
 
+### Simulator Transfer pada basis `768dd2e`
+
+[GitHub Actions 51979186314](https://github.com/Kaiden3008/Sakoo/actions/runs/51979186314) menguji `76a3b9a` dengan `[verify-only]`. **11 dari 12 kombinasi lulus. Run gagal** karena satu kasus di macOS 15. Job macOS 15 diulang setelah pembatalan akibat kapasitas runner. Intel lulus pada percobaan pertama run ini.
+
+| iOS | Simulator | Terang | Gelap |
+|---|---|---|---|
+| 18.6 | iPhone SE generasi ketiga | Lulus | Lulus |
+| 18.6 | iPhone 16 Pro Max | Lulus | Gagal saat fokus |
+| 26.2 | iPhone SE generasi ketiga | Lulus | Lulus |
+| 26.2 | iPhone 17 Pro Max | Lulus | Lulus |
+| 26.5 | iPhone 17e | Lulus | Lulus |
+| 26.5 | iPhone 17 Pro Max | Lulus | Lulus |
+
+- Skrip menyisipkan pemeriksaan hanya di salinan simulator. Alur dari layar awal memakai Tamu Rp0, Transfer, detail dan fokus catatan. WKWebView memeriksa tema, lebar, batas dialog, posisi kolom serta tombol Simpan dan elemen di titik tengahnya. Keyboard terdeteksi dari penyusutan viewport lebih dari 100 poin terhadap jendela. Tes melepas fokus dan memeriksa pemulihan tinggi pada kasus yang lulus. Tidak ada transaksi yang disimpan.
+- [Log macOS 15](https://github.com/Kaiden3008/Sakoo/actions/runs/51979186314/job/160722012931) mencatat pada iPhone 16 Pro Max gelap, sebelum fokus posisi atas dialog 72 pt. Saat fokus, tinggi viewport 566 pt, offset atas 28 pt, posisi atas dialog 44 pt dan bawah Simpan 504 pt. Pemeriksaan gabungan gagal di langkah 5 setelah dua percobaan ulang. Periksa koordinat WKWebView dan tampilan aktual sebelum menyimpulkan ada cacat UI. Visibilitas Simpan dan kondisi setelah keyboard ditutup belum terkonfirmasi untuk kasus ini.
+- iOS 16 dan 17 tidak tersedia pada kedua runner. Belum ada pemeriksaan visual manual, ketukan fisik, penilaian Liquid Glass atau validasi perangkat nyata. Dua run pendahuluan [pertama](https://github.com/Kaiden3008/Sakoo/actions/runs/51973368017) dan [kedua](https://github.com/Kaiden3008/Sakoo/actions/runs/51976109928) memakai pengukuran keyboard yang kemudian dikoreksi. Hasilnya tidak dihitung dalam tabel.
+
 - Commit pemeliharaan `90190a7` — [CI macOS](https://github.com/Kaiden3008/Sakoo/actions/runs/51894476211) lulus untuk kompatibilitas arsip Swift/WebCrypto, kompilasi Swift, build dan verifikasi paket. Publikasi dilewati. GitHub Pages berhasil dibangun.
 - [Simulator setelah pemeliharaan](https://github.com/Kaiden3008/Sakoo/actions/runs/51894476191) lulus untuk layar awal di iOS 26.2 (iPhone SE generasi ketiga, 17 Pro Max) dan iOS 26.5 (17e, 17 Pro Max), terang dan gelap. Pemeriksaan otomatis memeriksa tombol jurnal contoh dan lebar dokumen. iOS 16–18, alur penuh serta biometrik fisik belum diverifikasi.
 
