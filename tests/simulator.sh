@@ -32,6 +32,10 @@ for major in ("16","17","18","26"):
     else:
         print(f"::notice::iOS {major} runtime unavailable",file=sys.stderr)
 ' > runtimes.txt
+if [[ ${TRANSFER18:-false} == true ]]; then
+  grep -q '^iOS-18-6 ' devices.txt || { echo "::error::iOS 18.6 unavailable"; exit 1; }
+  echo iOS-18-6 > runtimes.txt
+fi
 test -s runtimes.txt
 # Instrument only the test build, never the IPA.
 python3 - <<'PYTHON'
@@ -78,20 +82,23 @@ probe = '''
                 document.activeElement.blur()
                 return 'waiting'
               }
-              const metrics = JSON.stringify({height:v.height,keyboard,metricsOffset,top:d.getBoundingClientRect().top,save:r.bottom,focus:note===document.activeElement})
+              if (STEP === 6) { note.blur(); return 'blur' }
               if (STEP !== 5 && keyboard > 1) return 'waiting'
-              if (d.getBoundingClientRect().top < v.offsetTop + TOP_INSET - 1 ||
-                  r.bottom > v.offsetTop + Math.min(v.height, WINDOW_HEIGHT - BOTTOM_INSET) + 1 ||
-                  fields.bottom > r.top || !save.textContent.startsWith('Simpan') ||
-                  !save.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
-                return 'unstable '+metrics
-              if (STEP === 4) { note.focus(); return 'before '+metrics }
-              if (STEP === 5) {
-                if (note !== document.activeElement || n.top < fields.top-1 || n.bottom > fields.bottom+1)
-                  throw Error('note '+metrics)
-                note.blur()
-                return (keyboard > 100 ? 'keyboard-visible ' : 'keyboard-unconfirmed ')+metrics
+              const top = d.getBoundingClientRect().top
+              const checks = {
+                safeTop: top >= v.offsetTop + TOP_INSET - 1,
+                saveBounds: r.bottom <= v.offsetTop + Math.min(v.height, WINDOW_HEIGHT - BOTTOM_INSET) + 1 &&
+                  fields.bottom <= r.top && r.left >= 0 && r.right <= innerWidth,
+                saveHit: save.textContent.startsWith('Simpan') &&
+                  save.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),
+                noteVisible: STEP !== 5 || (note === document.activeElement && n.top >= fields.top-1 && n.bottom <= fields.bottom+1)
               }
+              const metrics = JSON.stringify({height:v.height,keyboard,metricsOffset,top,inset:TOP_INSET,
+                header:d.querySelector('header').getBoundingClientRect().top,
+                save:r.bottom,focus:note===document.activeElement,...checks})
+              if (!Object.values(checks).every(Boolean)) return 'unstable '+metrics
+              if (STEP === 4) { note.focus(); return 'before '+metrics }
+              if (STEP === 5) return (keyboard > 100 ? 'keyboard-visible ' : 'keyboard-unconfirmed ')+metrics
               if (note === document.activeElement) return 'waiting'
               return 'closed '+metrics
             })()
@@ -113,7 +120,13 @@ probe = '''
                         if value.hasPrefix("unstable ") && retries > 8 { check(step,retries-1); return }
                         if value == "waiting" && retries > 0 { check(step,retries-1); return }
                         let ok = result is String && value != "waiting" && !value.hasPrefix("unstable ")
-                        if ok && step < 6 { check(step+1); return }
+                        if step == 5 {
+                            // Keep focus for a simulator screenshot, even on failure.
+                            FileManager.default.createFile(atPath:dir+"focused",contents:Data())
+                            DispatchQueue.main.asyncAfter(deadline:.now()+3) { check(6) }
+                            return
+                        }
+                        if ok && step < 7 { check(step+1); return }
                         FileManager.default.createFile(atPath:dir+(ok ? "ready" : "failed"),contents:Data())
                     }
                 }
@@ -134,6 +147,7 @@ for pattern in 'SE|mini|16e|17e' 'Pro Max'; do
   line=$(grep -E "$pattern" available.txt | head -1 || true)
   if [[ -z "$line" ]]; then continue; fi
   read -r os type device <<< "$line"
+  if [[ ${TRANSFER18:-false} == true && "$device" != "iPhone 16 Pro Max" ]]; then continue; fi
   # Only install on a test device created by this run.
   id=$(xcrun simctl create "Sakoo QA $device" "$type" "com.apple.CoreSimulator.SimRuntime.$os")
   echo "Testing $device on $os"
@@ -146,6 +160,9 @@ for pattern in 'SE|mini|16e|17e' 'Pro Max'; do
     SIMCTL_CHILD_QA_MODE="$mode" xcrun simctl launch "$id" app.sakoo.journal
     sandbox=$(xcrun simctl get_app_container "$id" app.sakoo.journal data)
     for attempt in {1..60}; do
+      if [[ -f "$sandbox/tmp/focused" && ! -f "$shots/$os-$device-$mode-focus.png" ]]; then
+        xcrun simctl io "$id" screenshot "$shots/$os-$device-$mode-focus.png"
+      fi
       if [[ -f "$sandbox/tmp/ready" || -f "$sandbox/tmp/failed" ]]; then break; fi
       sleep 2
     done
@@ -154,7 +171,7 @@ for pattern in 'SE|mini|16e|17e' 'Pro Max'; do
     for report in "$sandbox"/tmp/step-*; do
       if [[ -f "$report" ]]; then echo "$(basename "$report") $(cat "$report")"; fi
     done
-    if [[ ! -f "$sandbox/tmp/ready" ]]; then
+    if [[ ! -f "$sandbox/tmp/ready" ]] || ! grep -Eq '^keyboard-(visible|unconfirmed) ' "$sandbox/tmp/step-5"; then
       echo "::error::$device $os $mode failed"
       failed=1
     elif grep -q keyboard-unconfirmed "$sandbox/tmp/step-5"; then
