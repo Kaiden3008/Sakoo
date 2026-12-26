@@ -1,21 +1,56 @@
 # Sakoo
 
-Jurnal keuangan offline untuk iPhone dengan navigasi SwiftUI, autentikasi biometrik melalui Keychain dan antarmuka jurnal WebKit yang dibundel secara lokal. Mendukung iOS 16 ke atas dan Liquid Glass pada iOS 26 ke atas.
+Jurnal keuangan pribadi untuk iPhone, dengan antarmuka berbahasa Indonesia dan pencatatan offline. Sakoo mendukung iOS 16 ke atas serta Liquid Glass pada iOS 26 dengan SDK yang sesuai.
 
-## Unduh
+[Website](https://kaiden3008.github.io/Sakoo/) · [Unduh IPA](https://github.com/Kaiden3008/Sakoo/releases/latest) · [Privasi](https://kaiden3008.github.io/Sakoo/privacy.html) · [Riwayat perubahan](CHANGELOG.md)
 
-Buka **Releases → Latest** lalu pilih **Sakoo-v*.ipa**. File belum ditandatangani. Gunakan Sideloadly di Windows dengan akun Apple sendiri. Akun gratis biasanya perlu menandatangani ulang setiap tujuh hari. Verifikasi SHA-256 dengan `Get-FileHash .\Sakoo-v*.ipa` dan bandingkan dengan SHA256SUMS.txt.
+## Fitur
 
-## Data
+- Pemasukan, pengeluaran, transfer, beberapa dompet, pencarian dan pembatalan transaksi.
+- Anggaran, tabungan, tagihan, transaksi rutin, utang dan piutang.
+- Laporan dan ekspor PDF, Word serta Excel.
+- Mode Tamu, kunci PIN atau biometrik, cadangan terenkripsi lokal dan Google Drive opsional.
 
-Simpan cadangan terenkripsi sebelum instalasi. Versi publik memakai ID aplikasi baru sehingga data dari instalasi lama atau Safari perlu dipulihkan lewat file cadangan. Jangan menghapus instalasi lama sebelum memastikan isi jurnal baru lengkap. Aktifkan kunci aplikasi untuk mengenkripsi jurnal lokal. Simpan kode pemulihan secara terpisah.
+## Instalasi
 
-## Build
+1. Sebelum memperbarui, unduh cadangan terenkripsi melalui **Sakoo → Data & cadangan**. Simpan password terpisah.
+2. Dari rilis yang sama unduh IPA dan SHA256SUMS.txt. Di PowerShell cocokkan hasil `Get-FileHash .\Sakoo-v*.ipa -Algorithm SHA256` dengan checksum rilis.
+3. IPA belum ditandatangani. Gunakan Sideloadly dengan akun Apple sendiri. Pertahankan identitas signing dan Bundle ID saat memperbarui. Akun gratis biasanya memerlukan signing ulang setiap tujuh hari.
+4. Cocokkan versi di bawah logo dengan rilis. Periksa jurnal sebelum menghapus salinan lama.
 
-Jalankan `bash ios/build.sh` di macOS dengan Xcode 26 atau lebih baru. Folder ios/Web menyertakan aset dan bundle JavaScript siap pakai. Lisensi dependensi ada di ios/Web/licenses.txt.
+## Pengembangan
 
-Push perubahan di ios/ atau workflow ke main untuk membuat rilis otomatis. Alternatifnya pilih Actions → Sakoo IPA → Run workflow. Gunakan [rilis terbaru](https://github.com/Kaiden3008/Sakoo/releases/latest) dan cocokkan versi di nama file dengan nomor di bawah logo Sakoo.
+Jalankan perintah dari root repo. Untuk tes web gunakan Python 3.12 dan Chromium. Aktifkan virtual environment sesuai sistem operasi sebelum memasang dependensi.
 
-## Google dan Drive
+```sh
+python -m venv .venv
+# macOS / Linux
+source .venv/bin/activate
+# Windows PowerShell menggunakan .\.venv\Scripts\Activate.ps1
+python -m pip install -r tests/requirements.txt
+python -m playwright install chromium
+python tests/run.py
+```
 
-[Setup OAuth iOS, backup otomatis, dan pemulihan dari Windows](GOOGLE.md).
+Runner menyediakan server loopback sementara dan menjalankan tes jurnal, tata letak, akun serta volume. Gunakan `CHROMIUM_PATH` untuk memilih executable tertentu. Secara default runner mencari chromium di PATH lalu memakai instalasi Playwright. Layanan iOS dan Google disimulasikan.
+
+### Build iOS
+
+Gunakan macOS dengan Xcode 26 aktif, Python 3, Node.js untuk tes arsip, serta runtime iPhone untuk simulator.
+
+```sh
+bash tests/archive.sh
+bash ios/build.sh
+python3 tests/package.py
+bash tests/simulator.sh
+```
+
+Build lokal menghasilkan `Sakoo.ipa`. Tanpa `GOOGLE_IOS_CLIENT_ID`, login Google tidak aktif. Untuk konfigurasi OAuth, backup dan pemulihan lihat [GOOGLE.md](GOOGLE.md).
+
+### GitHub Actions
+
+Push ke main yang mengubah `ios/` atau `release.yml` menjalankan **Sakoo IPA**. Workflow memerlukan repository variable `GOOGLE_IOS_CLIENT_ID`. Rilis otomatis menyertakan IPA dan SHA-256. Pesan commit terakhir dengan `[verify-only]` melewati publikasi untuk push tersebut. Menjalankan workflow manual di main tetap menerbitkan rilis. **Sakoo Simulator** berjalan terpisah.
+
+## Melanjutkan pengembangan
+
+Mulai dari [AGENTS.md](AGENTS.md), [status pengujian](PROJECT_STATUS.md), [arsitektur](ARCHITECTURE.md) dan [prioritas](ROADMAP.md).

@@ -1,0 +1,19 @@
+# Status Sakoo
+
+**Baseline publik** — [v1.2.2 Build 12.1](https://github.com/Kaiden3008/Sakoo/releases/tag/v1.2.2-build.12.1), commit `62524d9`, label aplikasi `v1.2.2 (12)`, Bundle ID bawaan `app.sakoo.journal`. Perubahan pemeliharaan setelahnya belum masuk IPA publik. Lihat [CHANGELOG](CHANGELOG.md).
+
+**Cakupan** — Jurnal iPhone, ekspor, tur, kunci aplikasi, login Google dan backup opsional tersedia. Situs GitHub Pages berasal dari main, folder docs. Belum ada aplikasi Android di repo. Tidak ada migrasi database atau perubahan desain pada pemeliharaan ini.
+
+## Bukti pengujian
+
+- [Build 12](https://github.com/Kaiden3008/Sakoo/actions/runs/51569806111) berhasil. Pemeriksa paket yang diperbarui menerima IPA ini saat dibandingkan dengan kode pada commit asal dan menolak salinan uji berisi file tambahan.
+- [Simulator Build 12](https://github.com/Kaiden3008/Sakoo/actions/runs/51569806102) tidak tuntas. Runner macOS 15 tidak tersedia, tes Intel melewati batas waktu. Hasil simulator versi sebelumnya tidak menjamin hasil untuk Build 12.
+- Pemeliharaan setelah Build 12 — `python tests/run.py` lulus di Chromium untuk alur jurnal, 288 kombinasi tata letak, akun simulasi, jeda offline, backup dan 10.000 serta 50.000 transaksi. Pemeriksaan sintaks JS, Bash, Python dan parsing YAML lulus.
+- Tes browser memakai data sintetis dan jembatan native tiruan. Matriks memeriksa lebar halaman serta kontrol di 18 rute × 8 ukuran × 2 tema. Tes volume memeriksa validasi, hitung saldo dan pemulihan arsip JSON. Tidak mengukur FPS, memori atau waktu respons iPhone.
+- Lingkungan Linux tidak menyediakan Xcode. Tidak ada konfigurasi linter atau proyek TypeScript. Swift diperiksa melalui kompilasi di macOS.
+
+## Hal yang perlu diperhatikan
+
+- Alur Google dan pencadangan pernah dicoba pemilik pada Build 11. Konfirmasi ulang pada perangkat setelah build baru, termasuk Bundle ID setelah signing, keadaan token, Face ID dan pemulihan. Jangan mengganti jurnal aktif untuk tes.
+- Kode React tersedia sebagai bundle siap pakai. Perubahan manual rentan tertimpa. Hindari regenerasi tanpa sumber yang setara.
+- Baca [ROADMAP](ROADMAP.md) sebelum menentukan prioritas. Untuk pekerjaan rilis ikuti [AGENTS](AGENTS.md) dan [README](README.md).
