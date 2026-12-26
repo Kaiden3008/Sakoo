@@ -6,6 +6,9 @@
 
 ## Bukti pengujian
 
+- Commit pemeliharaan `90190a7` — [CI macOS](https://github.com/Kaiden3008/Sakoo/actions/runs/51894476211) lulus untuk kompatibilitas arsip Swift/WebCrypto, kompilasi Swift, build dan verifikasi paket. Publikasi dilewati. GitHub Pages berhasil dibangun.
+- [Simulator setelah pemeliharaan](https://github.com/Kaiden3008/Sakoo/actions/runs/51894476191) lulus untuk layar awal di iOS 26.2 (iPhone SE generasi ketiga, 17 Pro Max) dan iOS 26.5 (17e, 17 Pro Max), terang dan gelap. Pemeriksaan otomatis memeriksa tombol jurnal contoh dan lebar dokumen. iOS 16–18, alur penuh serta biometrik fisik belum diverifikasi.
+
 - [Build 12](https://github.com/Kaiden3008/Sakoo/actions/runs/51569806111) berhasil. Pemeriksa paket yang diperbarui menerima IPA ini saat dibandingkan dengan kode pada commit asal dan menolak salinan uji berisi file tambahan.
 - [Simulator Build 12](https://github.com/Kaiden3008/Sakoo/actions/runs/51569806102) tidak tuntas. Runner macOS 15 tidak tersedia, tes Intel melewati batas waktu. Hasil simulator versi sebelumnya tidak menjamin hasil untuk Build 12.
 - Pemeliharaan setelah Build 12 — `python tests/run.py` lulus di Chromium untuk alur jurnal, 288 kombinasi tata letak, akun simulasi, jeda offline, backup dan 10.000 serta 50.000 transaksi. Pemeriksaan sintaks JS, Bash, Python dan parsing YAML lulus.
