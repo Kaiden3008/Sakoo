@@ -64,19 +64,27 @@ probe = '''
                   return 'transfer'
                 case 3:
                   if (!q('dialog summary')) return 'waiting'
+                  document.activeElement.blur()
                   q('dialog summary').click()
                   return 'details'
               }
               const d = q('dialog[open]'), note = d.querySelector('[name=note]')
               const save = d.querySelector('form .primary'), r = save.getBoundingClientRect()
               const n = note.getBoundingClientRect(), fields = d.querySelector('.entryFields').getBoundingClientRect()
-              const keyboard = innerHeight - v.height - v.offsetTop
-              const metrics = JSON.stringify({height:v.height,keyboard,top:d.getBoundingClientRect().top,save:r.bottom,focus:note===document.activeElement})
+              // SwiftUI resizes the WKWebView itself when the software keyboard opens.
+              const keyboard = WINDOW_HEIGHT - v.height
+              const metricsOffset = v.offsetTop
+              if (STEP === 4 && document.activeElement.matches('input')) {
+                document.activeElement.blur()
+                return 'waiting'
+              }
+              const metrics = JSON.stringify({height:v.height,keyboard,metricsOffset,top:d.getBoundingClientRect().top,save:r.bottom,focus:note===document.activeElement})
+              if (STEP !== 5 && keyboard > 1) return 'waiting'
               if (d.getBoundingClientRect().top < v.offsetTop + TOP_INSET - 1 ||
                   r.bottom > innerHeight - Math.max(keyboard,BOTTOM_INSET) + 1 ||
                   fields.bottom > r.top || !save.textContent.startsWith('Simpan') ||
                   !save.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
-                throw Error('safe area or save '+metrics)
+                return 'unstable '+metrics
               if (STEP === 4) { note.focus(); return 'before '+metrics }
               if (STEP === 5) {
                 if (note !== document.activeElement || n.top < fields.top-1 || n.bottom > fields.bottom+1)
@@ -92,15 +100,19 @@ probe = '''
             func check(_ step: Int, _ retries: Int = 10) {
                 DispatchQueue.main.asyncAfter(deadline: .now()+1.5) {
                     let safe = webView.window?.safeAreaInsets ?? webView.safeAreaInsets
-                    let js = script.replacingOccurrences(of:"STEP",with:String(step))
+                    let height = webView.window?.bounds.height ?? webView.bounds.height
+                    let js = script.replacingOccurrences(of:"WINDOW_HEIGHT",with:String(Double(height)))
+                        .replacingOccurrences(of:"STEP",with:String(step))
                         .replacingOccurrences(of:"TOP_INSET",with:String(Double(safe.top)))
                         .replacingOccurrences(of:"BOTTOM_INSET",with:String(Double(safe.bottom)))
                         .replacingOccurrences(of:"DARK_MODE",with:String(ProcessInfo.processInfo.environment["QA_MODE"] == "dark"))
                     webView.evaluateJavaScript(js) { result, error in
                         let value = result as? String ?? String(describing:error)
                         try? Data(value.utf8).write(to:URL(fileURLWithPath:dir+"step-"+String(step)),options:.atomic)
+                        // Bound the wait for the keyboard animation, retaining the last geometry.
+                        if value.hasPrefix("unstable ") && retries > 8 { check(step,retries-1); return }
                         if value == "waiting" && retries > 0 { check(step,retries-1); return }
-                        let ok = result is String && value != "waiting"
+                        let ok = result is String && value != "waiting" && !value.hasPrefix("unstable ")
                         if ok && step < 6 { check(step+1); return }
                         FileManager.default.createFile(atPath:dir+(ok ? "ready" : "failed"),contents:Data())
                     }
@@ -133,7 +145,7 @@ for pattern in 'SE|mini|16e|17e' 'Pro Max'; do
     xcrun simctl ui "$id" appearance "$mode"
     SIMCTL_CHILD_QA_MODE="$mode" xcrun simctl launch "$id" app.sakoo.journal
     sandbox=$(xcrun simctl get_app_container "$id" app.sakoo.journal data)
-    for attempt in {1..45}; do
+    for attempt in {1..60}; do
       if [[ -f "$sandbox/tmp/ready" || -f "$sandbox/tmp/failed" ]]; then break; fi
       sleep 2
     done
