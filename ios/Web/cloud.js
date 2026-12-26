@@ -24,10 +24,22 @@ window.sakooCloud = function({React, jsx, bridge, archive, passwordDialog, readB
     catch (err) { message=err.message || "Google tidak tersedia. Coba lagi."; failures++; }
     finally { working=false; notify(); schedule(); }
   }
+  // Initial render, journal load and pageshow can request status together.
+  let refreshing = false;
   async function refresh() {
-    try { account = await request("status"); initialized=true; }
-    catch { message="Akun tidak tersedia. Jurnal lokal tetap bisa dipakai."; }
-    notify();schedule();
+    if (refreshing) return;
+    refreshing = true;
+    try {
+      account = await request("status");
+      initialized = true;
+      message = "";
+    } catch {
+      message = "Akun tidak tersedia. Jurnal lokal tetap bisa dipakai.";
+    } finally {
+      refreshing = false;
+      notify();
+      schedule();
+    }
   }
   function observe(book) {
     latest = book && !book.demo ? book : null;
@@ -58,15 +70,17 @@ window.sakooCloud = function({React, jsx, bridge, archive, passwordDialog, readB
     if(account.email) account=await request("logout");
     message="";clearTimeout(timer);notify();
   }
-  function Start({onClick}) {
+  function useAccount() {
     const [,update]=React.useReducer(x=>x+1,0);
     React.useEffect(()=>{listeners.add(update);return ()=>listeners.delete(update);},[]);
+  }
+  function Start({onClick}) {
+    useAccount();
     return jsx("button",{className:"primary",onClick,disabled:working,children:account.email?"Mulai catat uang":"Lanjut sebagai Tamu"});
   }
   function Panel({welcome=false,review,openData}) {
-    const [,update]=React.useReducer(x=>x+1,0);
+    useAccount();
     const [files,setFiles]=React.useState(null);
-    React.useEffect(()=>{ listeners.add(update);return ()=>listeners.delete(update); },[]);
     const h=(tag,children,props={})=>jsx(tag,{children,...props});
     const button=(label,action)=>h("button",label,{type:"button",disabled:working,onClick:()=>run(action)});
     const login=async()=>{

@@ -1,7 +1,9 @@
 """Test account controls with a simulated native bridge. Serve ios/Web on localhost:4971."""
+import os
+import shutil
 from playwright.sync_api import sync_playwright
 with sync_playwright() as pw:
-    b=pw.chromium.launch(executable_path='/usr/bin/chromium')
+    b=pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH") or shutil.which("chromium"))
     p=b.new_page(viewport=dict(width=375,height=812),is_mobile=True,has_touch=True)
     p.set_default_timeout(10000)
     errors=[]
@@ -14,6 +16,7 @@ with sync_playwright() as pw:
       if(msg.action==='updates')return {build:13,current:12}; if(msg.action==='share')window.file=atob(msg.data); if(msg.action!=='google')return true
       ops.push(msg.op)
       switch(msg.op){
+        case 'status':await new Promise(resolve=>setTimeout(resolve,150));break
         case 'login':status.email='test@example.invalid';break
         case 'authorize':status.drive=true;break
         case 'enable':case 'upload':
@@ -28,11 +31,15 @@ with sync_playwright() as pw:
       return {...status}
     }}}}
     """)
-    p.goto("http://localhost:4971")
+    p.goto(os.getenv("SAKOO_TEST_URL","http://localhost:4971"))
     def click(name):p.get_by_role('button',name=name,exact=True).last.tap()
     def go(i):
+        p.wait_for_function("()=>document.documentElement.classList.contains('nativeBar') && !document.querySelector('dialog[open]')")
         p.evaluate("i=>window.sakTab(i)",i)
         p.wait_for_function('i=>location.hash==="#"+i',arg=i)
+    p.evaluate("window.dispatchEvent(new Event('pageshow'))")
+    p.wait_for_timeout(300)
+    assert p.evaluate("ops.filter(op=>op==='status').length") == 1
     click("Lewati tur")
     click("Masuk dengan Google")
     click("Mulai catat uang")
