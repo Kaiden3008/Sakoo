@@ -2,6 +2,8 @@
 
 Jurnal keuangan pribadi untuk iPhone, dengan antarmuka berbahasa Indonesia dan pencatatan offline. Sakoo mendukung iOS 16 ke atas serta Liquid Glass pada iOS 26 dengan SDK yang sesuai.
 
+[![Sakoo IPA](https://github.com/Kaiden3008/Sakoo/actions/workflows/release.yml/badge.svg)](https://github.com/Kaiden3008/Sakoo/actions/workflows/release.yml) [![Sakoo Simulator](https://github.com/Kaiden3008/Sakoo/actions/workflows/simulator.yml/badge.svg)](https://github.com/Kaiden3008/Sakoo/actions/workflows/simulator.yml)
+
 [Website](https://kaiden3008.github.io/Sakoo/) · [Unduh IPA](https://github.com/Kaiden3008/Sakoo/releases/latest) · [Privasi](https://kaiden3008.github.io/Sakoo/privacy.html) · [Riwayat perubahan](CHANGELOG.md)
 
 ## Fitur
@@ -45,7 +47,7 @@ python3 tests/package.py
 bash tests/simulator.sh
 ```
 
-Build lokal menghasilkan `Sakoo.ipa`. Tanpa `GOOGLE_IOS_CLIENT_ID`, login Google tidak aktif. Untuk konfigurasi OAuth, backup dan pemulihan lihat [GOOGLE.md](GOOGLE.md).
+Build lokal menghasilkan `Sakoo.ipa`. Tanpa `GOOGLE_IOS_CLIENT_ID`, login Google tidak aktif. Untuk konfigurasi OAuth, backup dan pemulihan lihat [GOOGLE.md](docs/dev/GOOGLE.md).
 
 ### GitHub Actions
 
@@ -53,4 +55,4 @@ Push ke main yang mengubah `ios/` atau `release.yml` menjalankan **Sakoo IPA**. 
 
 ## Melanjutkan pengembangan
 
-Mulai dari [AGENTS.md](AGENTS.md), [status pengujian](PROJECT_STATUS.md), [arsitektur](ARCHITECTURE.md) dan [prioritas](ROADMAP.md).
+Mulai dari [AGENTS.md](AGENTS.md), [status pengujian](docs/dev/PROJECT_STATUS.md), [arsitektur](docs/dev/ARCHITECTURE.md) dan [prioritas](docs/dev/ROADMAP.md).
