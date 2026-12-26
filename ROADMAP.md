@@ -2,7 +2,7 @@
 
 ## Sebelum rilis berikutnya
 
-1. Tindak lanjuti [hasil simulator Transfer](PROJECT_STATUS.md) yang lulus pada 11 dari 12 kombinasi. Reproduksi iPhone 16 Pro Max iOS 18.6 tema gelap saat catatan fokus. Cocokkan koordinat viewport, area aman dan posisi Simpan dengan tangkapan layar, lalu periksa lagi setelah keyboard ditutup. Lengkapi iOS 16–17 pada host dengan runtime yang sesuai. Tinjau tampilan dan interaksi secara manual pada kedua tema.
+1. Tinjau [tangkapan layar Transfer iOS 18.6](PROJECT_STATUS.md) saat fokus dan setelah keyboard ditutup. Uji ulang iPhone 16 Pro Max lulus di kedua tema. Jika pergeseran 28 pt muncul lagi, bandingkan offset, inset dan posisi header dengan tangkapan layar sebelum mengubah UI. Lengkapi cakupan iOS 16–17 saat runtime tersedia.
 2. Uji pemasangan pembaruan di atas Build 12 pada iPhone uji dengan jurnal sintetis. Periksa PIN, pembatalan Face ID, kode pemulihan dan PIN pengganti. Verifikasi Google OAuth, token dan backup setelah jaringan pulih. Pulihkan arsip terenkripsi dari Build 12 dan bandingkan saldo serta jumlah transaksi dengan jurnal sumber. Pisahkan saldo awal dalam pencatatan hasil.
 3. Ukur waktu buka jurnal, latensi pencarian dan memori puncak dengan 10.000 dan 50.000 transaksi di iPhone kecil. Pengukuran mesin jurnal di Chromium belum mencakup UI atau memori perangkat.
 

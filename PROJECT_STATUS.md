@@ -6,6 +6,14 @@
 
 ## Bukti pengujian
 
+### Pemeriksaan ulang iOS 18.6
+
+[Run 51989111189](https://github.com/Kaiden3008/Sakoo/actions/runs/51989111189) pada `4688c72` lulus untuk iPhone 16 Pro Max terang dan gelap. Pilih workflow **Sakoo Simulator** dengan opsi `transfer18` untuk mengulang kedua tema pada macOS 15. Opsi ini memerlukan runtime 18.6. Pengujian biasa tetap memakai matriks penuh.
+
+- Di kedua tema, tinggi area terlihat berubah dari 956 menjadi 566 pt lalu kembali 956 pt. Saat catatan fokus, offset 0 pt, batas atas dialog 72 pt dengan inset 62 pt dan bawah Simpan 532 pt. Posisi tombol, titik tengah melalui `elementFromPoint`, fokus dan visibilitas catatan lulus. Setelah fokus dilepas, bawah Simpan kembali 922 pt.
+- Pergeseran 28 pt pada run terdahulu tidak muncul kembali. Kontrol sintetis Chromium dengan offset 28 pt memicu kegagalan batas atas secara terpisah dari titik sentuh Simpan. Penyebab pergeseran di perangkat simulasi belum diketahui. Ini satu uji ulang terarah, bukan hasil baru untuk seluruh matriks.
+- [Artefak simulator](https://github.com/Kaiden3008/Sakoo/actions/runs/51989111189/artifacts/17927629594) memuat tangkapan layar saat fokus dan setelah fokus dilepas (retensi tujuh hari). Unduhan terhalang di lingkungan ini sehingga tinjauan visual masih tertunda. Kode aplikasi tetap sama.
+
 ### Simulator Transfer pada basis `768dd2e`
 
 [GitHub Actions 51979186314](https://github.com/Kaiden3008/Sakoo/actions/runs/51979186314) menguji `76a3b9a` dengan `[verify-only]`. **11 dari 12 kombinasi lulus. Run gagal** karena satu kasus di macOS 15. Job macOS 15 diulang setelah pembatalan akibat kapasitas runner. Intel lulus pada percobaan pertama run ini.
