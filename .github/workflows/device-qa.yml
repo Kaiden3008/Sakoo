@@ -1,0 +1,59 @@
+name: Sakoo device QA
+on:
+  push:
+    branches: [qa/device-8befeff]
+    paths: ['.github/workflows/device-qa.yml']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          ref: 8befeff74c4c324746c2a2959bc6267128d44f5c
+      - name: Build unsigned test package and validate the payload
+        env:
+          GOOGLE_IOS_CLIENT_ID: ${{ vars.GOOGLE_IOS_CLIENT_ID }}
+        run: |
+          set -euo pipefail
+          export GITHUB_RUN_NUMBER=13
+          bash ios/build.sh
+          python3 tests/package.py
+          mv Sakoo.ipa Sakoo-QA-13.ipa
+          shasum -a 256 Sakoo-QA-13.ipa | tee SHA256SUMS.txt
+      - name: Encrypt synthetic test distribution for the tester
+        run: |
+          set -euo pipefail
+          umask 077
+          cat > "$RUNNER_TEMP/recipient.pem" <<'PEM'
+          -----BEGIN PUBLIC KEY-----
+          MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAxdOQBTs/osdMrNiCTZ4J
+          54bznueFn9aEEi0PCNTvm/x4m9wzE1st/GvP5aIDhaMuzCP3BmBwMVnA9zfw92Zj
+          1iMh0w/fhgp91IJz6sqRHFfoODkUb3vce17HSoHozrMI2Dm3SRrlvWN3Grlz9uP2
+          I09/Q5XkB5OaG2QQMjUn2rD8YJ0FZwrSlsCGULRJdxd2haeUNjpj59PH9oISVIRc
+          Gjre5kzQCVSp/9fo+FiIfDUJbdAOKOJWqrNqkE9KsuwBbyc560hy8h5TG/RvAFpu
+          STOyIjqeDhMLTh2haOXiwTlhkbWRB31qEB+h7ZINkjGy73DaT24QlRIUER+gUp65
+          ws3t5ZzVC9prQ8RmIYObc39o4CGenNH6SfrbbI5hk7MW8fzyO8jOV4Qiy5CBkjg4
+          8mHF6Nv60SprHIv47DS5haI2NzunkvoCTJes2vRXzz7QOSHAWvVTrF99DJyITpTm
+          BNq2v5/wUmB+BPys2lYpEgLLt4i8Kh573+UWDq3JtWRRAgMBAAE=
+          -----END PUBLIC KEY-----
+          PEM
+          if command -v 7zz >/dev/null; then archiver=7zz
+          elif command -v 7z >/dev/null; then archiver=7z
+          else brew install sevenzip && archiver=7zz
+          fi
+          pass=$(openssl rand -hex 16)
+          echo "::add-mask::$pass"
+          "$archiver" a -t7z -mhe=on -p"$pass" Sakoo-QA.7z Sakoo-QA-13.ipa SHA256SUMS.txt
+          "$archiver" t -p"$pass" Sakoo-QA.7z
+          wrapped=$(printf '%s' "$pass" | openssl pkeyutl -encrypt -pubin -inkey "$RUNNER_TEMP/recipient.pem" -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 | openssl base64 -A)
+          echo "QA envelope $wrapped"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Sakoo-QA-13
+          path: Sakoo-QA.7z
+          if-no-files-found: error
+          retention-days: 7
